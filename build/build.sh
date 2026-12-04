@@ -85,6 +85,10 @@ for f in $NAT; do OBJS="$OBJS $OBJ/$f.c.o"; done
 OBJS="$OBJS $OBJ/c2p_glue.o $OBJ/fp_conv.c.o $OBJ/fp_single.c.o $OBJ/fp_double.c.o"
 m68k-amigaos-gcc $CPU -Wl,-Map,"$WORK/w2.map" -Wl,-t -o "$WORK/w2" $OBJS -lamiga -lm > "$WORK/link.txt" 2>&1 || { cat "$WORK/link.txt"; echo "LINK FAILED w2"; exit 1; }
 if grep -q libm881 "$WORK/link.txt"; then echo "FPU GATE: libm881 was linked into w2 - refusing"; exit 1; fi
+# BITOP GATE: gcc 6.5 m68k auto-inc-dec can turn btst #6,(1,An) into btst #-2,(An) (wrong bit; see ai.c
+# site_why). A bit number outside 0..7 on a memory operand is always wrong. w2_tables is data in .text.
+BAD=$(for o in $OBJS; do case $o in *w2_tables*) continue;; esac; m68k-amigaos-objdump -d "$o" | grep -E "(btst|bset|bclr|bchg) #(-[0-9]+|[89]|[1-9][0-9]+)," | grep -vE ",d[0-7]$" | sed "s|^|$(basename $o): |"; done)
+if [ -n "$BAD" ]; then echo "$BAD"; echo "BITOP GATE: miscompiled bit test on memory - refusing"; exit 1; fi
 if grep -q "duplicate section" "$WORK/link.txt"; then grep "duplicate section" "$WORK/link.txt" | head -3; echo "WARNING: duplicate section (Hunk has no COMDAT - not cosmetic)"; fi
 
 # w2setup: the settings tool (GadTools); no game code, no maths

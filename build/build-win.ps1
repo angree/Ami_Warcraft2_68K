@@ -54,6 +54,13 @@ $w2 = Join-Path $Work "w2"
 & $gcc @cpu "-Wl,-Map,$Work\w2.map" "-Wl,-t" -o $w2 @all -lamiga -lm > (Join-Path $Work "link.txt") 2>&1
 if ($LASTEXITCODE -ne 0) { Get-Content (Join-Path $Work "link.txt"); throw "LINK FAILED w2" }
 if (Select-String -Path (Join-Path $Work "link.txt") -Pattern "libm881" -Quiet) { throw "FPU GATE: libm881 was linked into w2 - refusing" }
+# BITOP GATE: gcc 6.5 m68k auto-inc-dec can turn btst #6,(1,An) into btst #-2,(An) (wrong bit; see ai.c
+# site_why). A bit number outside 0..7 on a memory operand is always wrong. w2_tables is data in .text.
+$objdump = Join-Path $bin "m68k-amigaos-objdump.exe"
+$bad = @(foreach ($f in @($all | Where-Object { $_ -like '*.o' -and $_ -notlike '*w2_tables*' })) {
+	& $objdump -d $f | Select-String -Pattern '(btst|bset|bclr|bchg) #(-[0-9]+|[89]|[1-9][0-9]+),' | Where-Object { $_.Line -notmatch ',d[0-7]$' } |
+		ForEach-Object { "$([IO.Path]::GetFileName($f)): $($_.Line.Trim())" } })
+if ($bad.Count) { $bad | ForEach-Object { Write-Output $_ }; throw "BITOP GATE: miscompiled bit test on memory - refusing" }
 if (Select-String -Path (Join-Path $Work "link.txt") -Pattern "duplicate section" -Quiet) { Write-Output "WARNING: duplicate section (Hunk has no COMDAT)" }
 
 $so = Compile "$R/src/setup_amiga.c" @()

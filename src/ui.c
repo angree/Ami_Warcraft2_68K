@@ -334,9 +334,19 @@ static int unit_ok(int s)
 static int is_own(int s) { return w2.unit[s].owner == me(); }
 static int is_bld(int s) { return (w2.unit[s].flags & W2_UF_BUILDING) != 0; }
 /* neutral buildings (gold mines, oil patches) stay selectable once explored, also under fog */
+static int seen_now(int s)   /* the local player's view (fog_visible follows the reveal options); UI only */
+{
+	const W2Unit *u = &w2.unit[s];
+	const struct w2_unit_type *t = w2_unit(u->type);
+	int w = t && t->tile_w ? t->tile_w : 1, h = t && t->tile_h ? t->tile_h : 1, x, y;
+	for (y = u->ty; y < u->ty + h && y < w2.map.h; y++)
+		for (x = u->tx; x < u->tx + w && x < w2.map.w; x++)
+			if (fog_visible(x, y)) return 1;
+	return 0;
+}
 static int visible(int s)
 {
-	if (is_own(s) || unit_owner_sees(me(), s)) return 1;
+	if (is_own(s) || seen_now(s)) return 1;
 	return w2.unit[s].owner == W2_NEUTRAL && is_bld(s) && unit_visible_local(s);
 }
 

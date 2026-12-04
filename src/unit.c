@@ -635,8 +635,8 @@ int unit_owner_sees(int player, int slot)
 	footprint(u, &w, &h);
 	for (y = u->ty; y < u->ty + h && y < w2.map.h; y++)
 		for (x = u->tx; x < u->tx + w && x < w2.map.w; x++) {
-			if (player == w2.local_player) { if (fog_visible(x, y)) return 1; }
-			else if (w2.map.visible[y * w2.map.w + x] & (1u << player)) return 1;
+			if (w2.map.visible[y * w2.map.w + x] & (1u << player)) return 1;
 		}
 	return 0;
 }
+

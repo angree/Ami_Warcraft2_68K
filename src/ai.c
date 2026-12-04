@@ -39,6 +39,7 @@
 #include <string.h>
 
 #include "w2.h"
+#include "economy.h"
 #include "w2cfg.h"
 #include "ai.h"
 #include "aiprog.h"
@@ -479,31 +480,38 @@ static int rect_gap(int ax, int ay, int aw, int ah, int bx, int by, int bw, int 
 	return gx > gy ? gx : gy;
 }
 
-int ai_site_ok(int p, int type, int tx, int ty)
+/* gcc 6.5 (bebbo, m68k) miscompiles the lane loops below with auto-inc-dec: the test of bit 6 in the
+ * low byte of a flags word, btst #6,(1,An), becomes btst #-2,(An)+ - bit 14 - so a building beside the
+ * site was missed on 68k only (an AI site differed from x86 = a network desync). build.sh rejects any
+ * binary that contains such an instruction. */
+#if defined(__mc68000__) && defined(__GNUC__) && !defined(__clang__)
+__attribute__((optimize("no-auto-inc-dec")))
+#endif
+static int site_why(int p, int type, int tx, int ty)
 {
 	const w2_unit_type *t = w2_unit((unsigned)type);
 	int w, h, x, y, i, hall;
-	if (!t) return 0;
+	if (!t) return 1;
 	w = t->tile_w; h = t->tile_h;
 	hall = (t->flags & W2UF_STORE_HALL) != 0;
-	if (tx < 1 || ty < 1 || tx + w > w2.map.w - 1 || ty + h > w2.map.h - 1) return 0;
+	if (tx < 1 || ty < 1 || tx + w > w2.map.w - 1 || ty + h > w2.map.h - 1) return 2;
 	for (y = ty; y < ty + h; y++)
 		for (x = tx; x < tx + w; x++)
-			if (!tile_free_for_building(p, x, y)) return 0;
+			if (!tile_free_for_building(p, x, y)) return 3;
 	/* keep a one-tile lane around every building */
 	for (x = tx - 1; x <= tx + w; x++) {
-		if (w2.map.flags[(ty - 1) * w2.map.w + x] & W2_TF_BUILDING) return 0;
-		if (w2.map.flags[(ty + h) * w2.map.w + x] & W2_TF_BUILDING) return 0;
+		if (w2.map.flags[(ty - 1) * w2.map.w + x] & W2_TF_BUILDING) return 4;
+		if (w2.map.flags[(ty + h) * w2.map.w + x] & W2_TF_BUILDING) return 5;
 	}
 	for (y = ty; y < ty + h; y++) {
-		if (w2.map.flags[y * w2.map.w + tx - 1] & W2_TF_BUILDING) return 0;
-		if (w2.map.flags[y * w2.map.w + tx + w] & W2_TF_BUILDING) return 0;
+		if (w2.map.flags[y * w2.map.w + tx - 1] & W2_TF_BUILDING) return 6;
+		if (w2.map.flags[y * w2.map.w + tx + w] & W2_TF_BUILDING) return 7;
 	}
 	/* away from gold mines (halls: the original's 3-tile rule) */
 	for (i = 0; i < s_nmine; i++) {
 		const W2Unit *m = &w2.unit[s_mine[i]];
 		const w2_unit_type *mt = w2_unit(m->type);
-		if (rect_gap(tx, ty, w, h, m->tx, m->ty, mt->tile_w, mt->tile_h) < (hall ? 3 : 2)) return 0;
+		if (rect_gap(tx, ty, w, h, m->tx, m->ty, mt->tile_w, mt->tile_h) < (hall ? 3 : 2)) return 8;
 	}
 	/* never in the lane between the home hall and its mine */
 	if (!hall && s_hall >= 0 && s_main_mine >= 0) {
@@ -512,10 +520,12 @@ int ai_site_ok(int p, int type, int tx, int ty)
 		int x0 = a->tx < m->tx ? a->tx : m->tx, y0 = a->ty < m->ty ? a->ty : m->ty;
 		int x1 = a->tx + at->tile_w > m->tx + mt->tile_w ? a->tx + at->tile_w : m->tx + mt->tile_w;
 		int y1 = a->ty + at->tile_h > m->ty + mt->tile_h ? a->ty + at->tile_h : m->ty + mt->tile_h;
-		if (cheb(a->tx, a->ty, m->tx, m->ty) <= 12 && rect_gap(tx, ty, w, h, x0, y0, x1 - x0, y1 - y0) < 0) return 0;
+		if (cheb(a->tx, a->ty, m->tx, m->ty) <= 12 && rect_gap(tx, ty, w, h, x0, y0, x1 - x0, y1 - y0) < 0) return 9;
 	}
-	return 1;
+	return 0;
 }
+
+int ai_site_ok(int p, int type, int tx, int ty) { return site_why(p, type, tx, ty) == 0; }
 
 int ai_find_site(int p, int type, int cx, int cy, int builder, int *otx, int *oty)
 {
@@ -524,6 +534,7 @@ int ai_find_site(int p, int type, int cx, int cy, int builder, int *otx, int *ot
 	if (!t) return 0;
 	w = t->tile_w; h = t->tile_h;
 	skip = (p < AI_MAX_P) ? (ai_st[p].site_fail & 7) : 0;
+	if (g_log >= 2) ai_log(p, "site search type %d center %d,%d skip %d mines %d hall %d mine %d", type, cx, cy, skip, s_nmine, s_hall, s_main_mine);
 	for (r = 0; r <= AI_SITE_R; r++) {
 		int n = r ? 8 * r : 1;
 		for (k = 0; k < n; k++) {
@@ -535,7 +546,9 @@ int ai_find_site(int p, int type, int cx, int cy, int builder, int *otx, int *ot
 			else if (k < 6 * r) { dx = r - (k - 4 * r); dy = r; }
 			else { dx = -r; dy = r - (k - 6 * r); }
 			tx = cx + dx - w / 2; ty = cy + dy - h / 2;
+			if (g_log >= 3) ai_log(p, "site try %d,%d why %d", tx, ty, site_why(p, type, tx, ty));
 			if (!ai_site_ok(p, type, tx, ty)) continue;
+			if (g_log >= 2) ai_log(p, "site cand %d,%d skip %d econ %d", tx, ty, skip, econ_place_reason(p, type, tx, ty, builder));
 			if (skip > 0) { skip--; continue; }
 			if (econ_place_ok(p, type, tx, ty, builder)) { *otx = tx; *oty = ty; return 1; }
 			if (!fb) { fb = 1; fbx = tx; fby = ty; }

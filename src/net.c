@@ -536,6 +536,16 @@ void net_dump_world(long turn)
 		fprintf(f, "map flags %08lx wood %08lx occ %08lx air %08lx explored %08lx visible %08lx\n", (unsigned long)hf,
 		        (unsigned long)hw, (unsigned long)ho, (unsigned long)ha, (unsigned long)he, (unsigned long)hv);
 	}
+	{   /* building tiles whose occupant is not a building (or no occupant), and the reverse */
+		int x, y;
+		for (y = 0; y < w2.map.h; y++)
+			for (x = 0; x < w2.map.w; x++) {
+				int i = y * w2.map.w + x, b = (w2.map.flags[i] & W2_TF_BUILDING) != 0;
+				unsigned o = w2.map.occ_ground[i];
+				int ob = o < W2_MAX_UNITS && (w2.unit[o].flags & W2_UF_BUILDING) && (w2.unit[o].flags & W2_UF_ALIVE);
+				if (b != ob) fprintf(f, "tile %d,%d building flag %d occ %u\n", x, y, b, o);
+			}
+	}
 	for (p = 0; p < 8; p++)
 		fprintf(f, "P%d ctl %d def %d g %ld w %ld o %ld food %d/%d upg %08lx\n", p, w2.player[p].control, w2.player[p].defeated,
 		        (long)w2.player[p].gold, (long)w2.player[p].wood, (long)w2.player[p].oil, w2.player[p].food_used,
