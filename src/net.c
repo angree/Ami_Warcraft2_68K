@@ -533,8 +533,7 @@ void net_dump_world(long turn)
 			ho = ho * 31u + w2.map.occ_ground[i]; ha = ha * 31u + w2.map.occ_air[i];
 			he = he * 31u + w2.map.explored[i]; hv = hv * 31u + w2.map.visible[i];
 		}
-		fprintf(f, "map flags %08lx wood %08lx occ %08lx air %08lx explored %08lx visible %08lx
-", (unsigned long)hf,
+		fprintf(f, "map flags %08lx wood %08lx occ %08lx air %08lx explored %08lx visible %08lx\n", (unsigned long)hf,
 		        (unsigned long)hw, (unsigned long)ho, (unsigned long)ha, (unsigned long)he, (unsigned long)hv);
 	}
 	for (p = 0; p < 8; p++)
