@@ -20,6 +20,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "w2.h"
+#include "net.h"
 #include "menu.h"
 #include "assets.h"
 #include "pud.h"
@@ -36,7 +37,7 @@
 
 /* ---------------------------------------------------------------- the region table */
 
-enum { K_BUTTON, K_SLIDER, K_CYCLE, K_CHECK, K_LIST, K_UP, K_DOWN };
+enum { K_BUTTON, K_SLIDER, K_CYCLE, K_CHECK, K_LIST, K_UP, K_DOWN, K_EDIT };
 enum {
 	ID_SINGLE, ID_OPTIONS, ID_EXIT,
 	ID_OPT_SFX, ID_OPT_MUSICVOL, ID_OPT_SPEED, ID_OPT_SCROLL, ID_OPT_MUSIC, ID_OPT_OK, ID_OPT_CANCEL,
@@ -46,7 +47,9 @@ enum {
 	ID_SP_CAMPAIGN, ID_SP_CUSTOM, ID_SP_PREV,
 	ID_CA_HUMAN, ID_CA_ORC, ID_CA_PREV,
 	ID_LV_LIST, ID_LV_UP, ID_LV_DOWN, ID_LV_OK, ID_LV_CANCEL,
-	ID_BR_CONTINUE, ID_FIN_CONTINUE
+	ID_BR_CONTINUE, ID_FIN_CONTINUE,
+	ID_MULTI, ID_NET_ADDR, ID_NET_HOST, ID_NET_JOIN, ID_NET_PREV,
+	ID_NL_RACE, ID_NL_RES, ID_NL_UNITS, ID_NL_OPP, ID_NL_START, ID_NL_SELECT, ID_NL_CANCEL
 };
 enum { S_EN, S_STR, S_MUS };   /* text source: English, War Strings entry, War Music entry (0 / 47) */
 
@@ -68,8 +71,21 @@ typedef struct MItem {
 static const MItem g_items[] = {
 	/* main menu */
 	{ MENU_SCR_MAIN, K_BUTTON, ID_SINGLE,  S_STR, 208, 240, 224, 28,  4, 1, "Single Player Game" },
-	{ MENU_SCR_MAIN, K_BUTTON, ID_OPTIONS, S_STR, 208, 276, 224, 28, 10, 0, "Options" },
-	{ MENU_SCR_MAIN, K_BUTTON, ID_EXIT,    S_STR, 208, 312, 224, 28, 14, 1, "Exit Program" },
+	{ MENU_SCR_MAIN, K_BUTTON, ID_MULTI,   S_EN,  208, 276, 224, 28,  0, 0, "Multi Player Game" },
+	{ MENU_SCR_MAIN, K_BUTTON, ID_OPTIONS, S_STR, 208, 312, 224, 28, 10, 0, "Options" },
+	{ MENU_SCR_MAIN, K_BUTTON, ID_EXIT,    S_STR, 208, 348, 224, 28, 14, 1, "Exit Program" },
+	/* network: connect screen, lobby */
+	{ MENU_SCR_NET, K_EDIT,   ID_NET_ADDR, S_EN, 208, 210, 224, 24, 0, 0, "Host address (to join):" },
+	{ MENU_SCR_NET, K_BUTTON, ID_NET_HOST, S_EN, 208, 250, 224, 28, 0, 0, "Host Game" },
+	{ MENU_SCR_NET, K_BUTTON, ID_NET_JOIN, S_EN, 208, 286, 224, 28, 0, 0, "Join Game" },
+	{ MENU_SCR_NET, K_BUTTON, ID_NET_PREV, S_EN, 208, 322, 224, 28, 0, 0, "Previous Menu" },
+	{ MENU_SCR_LOBBY, K_CYCLE,  ID_NL_RACE,   S_MUS, CYC_X,  72, 172, 19, 0, 5, "Your Race:" },
+	{ MENU_SCR_LOBBY, K_CYCLE,  ID_NL_RES,    S_MUS, CYC_X, 104, 172, 19, 0, 7, "Resources:" },
+	{ MENU_SCR_LOBBY, K_CYCLE,  ID_NL_UNITS,  S_MUS, CYC_X, 136, 172, 19, 0, 9, "Units:" },
+	{ MENU_SCR_LOBBY, K_CYCLE,  ID_NL_OPP,    S_EN,  CYC_X, 168, 172, 19, 0, 0, "Computers:" },
+	{ MENU_SCR_LOBBY, K_BUTTON, ID_NL_START,  S_MUS, 380, 296, 224, 28, 0, 1, "Start Game" },
+	{ MENU_SCR_LOBBY, K_BUTTON, ID_NL_SELECT, S_MUS, 380, 332, 224, 28, 0, 2, "Select Scenario" },
+	{ MENU_SCR_LOBBY, K_BUTTON, ID_NL_CANCEL, S_MUS, 380, 368, 224, 28, 0, 3, "Cancel Game" },
 	/* options (panel 11 at PANEL_X,PANEL_Y); slider label is drawn 18 px above the track */
 	{ MENU_SCR_OPTIONS, K_SLIDER, ID_OPT_SFX,      S_EN,  170, 124, 300, 18,  0, 0, "Sound Volume" },
 	{ MENU_SCR_OPTIONS, K_SLIDER, ID_OPT_MUSICVOL, S_EN,  170, 170, 300, 18,  0, 0, "Music Volume" },
@@ -132,6 +148,10 @@ static int o_sfx, o_mvol, o_speed, o_scroll, o_music;
 /* custom game choices */
 static int s_race, s_res, s_units, s_opp, s_type;
 static int g_game_type;
+/* network: address being typed, lobby choices (clients show the host's), maps screen opened from the lobby */
+static char g_addr[64];
+static int g_addr_ok;
+static int n_race, n_res, n_units, n_opp, g_maps_for_lobby, g_net_serial;
 
 /* maps */
 #define MAX_MAPS 64
@@ -737,13 +757,13 @@ static void screen_setup(int scr)
 	case MENU_SCR_TITLE:
 		ART(ASSET_DATA, 299);
 		assets_load_palette_for(ASSET_DATA, 300, art); bg_load(ASSET_DATA, 299, 0); break;
-	case MENU_SCR_MAIN: case MENU_SCR_SINGLE: case MENU_SCR_CAMPAIGN:
+	case MENU_SCR_MAIN: case MENU_SCR_SINGLE: case MENU_SCR_CAMPAIGN: case MENU_SCR_NET:
 		ART(ASSET_RESOURCES, 13); ART(ASSET_RESOURCES, g_wset & 1); ART(ASSET_RESOURCES, 11);   /* same palette as the sub-screens */
 		assets_load_palette_for(ASSET_RESOURCES, 14, art); bg_load(ASSET_RESOURCES, 13, 0); break;
 	case MENU_SCR_OPTIONS: case MENU_SCR_MAPS: case MENU_SCR_LEVELS:
 		ART(ASSET_RESOURCES, 15); ART(ASSET_RESOURCES, g_wset & 1); ART(ASSET_RESOURCES, 11);
 		assets_load_palette_for(ASSET_RESOURCES, 16, art); bg_load(ASSET_RESOURCES, 15, 11); break;
-	case MENU_SCR_SETUP:
+	case MENU_SCR_SETUP: case MENU_SCR_LOBBY:
 		ART(ASSET_RESOURCES, 15); ART(ASSET_RESOURCES, g_wset & 1); ART(ASSET_RESOURCES, 11);
 		assets_load_palette_for(ASSET_RESOURCES, 16, art); bg_load(ASSET_RESOURCES, 15, 0); break;
 	case MENU_SCR_END: {
@@ -797,7 +817,7 @@ static void go(int scr)
 		g_lsel = camp_progress(g_crace) - 1;
 		g_ltop = g_lsel - LIST_ROWS + 1; if (g_ltop < 0) g_ltop = 0;
 	}
-	if (scr == MENU_SCR_SETUP) {
+	if (scr == MENU_SCR_SETUP || scr == MENU_SCR_LOBBY) {
 		maps_build();
 		if (g_prev_for != g_msel) preview_build();
 	}
@@ -854,14 +874,26 @@ static int *cycle_var(int id, int *count)
 	case ID_SET_RES: *count = 4; return &s_res;
 	case ID_SET_UNITS: *count = 2; return &s_units;
 	case ID_SET_OPP: *count = opp_max() + 1; return &s_opp;
+	case ID_NL_RACE: *count = 3; return &n_race;
+	case ID_NL_RES: *count = 4; return &n_res;
+	case ID_NL_UNITS: *count = 2; return &n_units;
+	case ID_NL_OPP: *count = 2; return &n_opp;
 	default: *count = 3; return &s_type;
 	}
+}
+
+static void net_push(void)
+{
+	net_set_race(n_race);
+	if (net_is_host()) net_set_options(n_res, n_units, n_opp ? 255 : 0);
 }
 
 static void cycle_add(int id, int d)
 {
 	int n, *v = cycle_var(id, &n);
+	if ((id == ID_NL_RES || id == ID_NL_UNITS || id == ID_NL_OPP) && !net_is_host()) return;   /* the host's choice */
 	*v = (*v + d + n) % n;
+	if (id >= ID_NL_RACE && id <= ID_NL_OPP) net_push();
 }
 
 static const char *cycle_text(int id)
@@ -869,6 +901,13 @@ static const char *cycle_text(int id)
 	static char b[32];
 	int n, v = *cycle_var(id, &n);
 	if (v >= n) v = 0;
+	switch (id) {
+	case ID_NL_RACE: id = ID_SET_RACE; break;
+	case ID_NL_RES: id = ID_SET_RES; break;
+	case ID_NL_UNITS: id = ID_SET_UNITS; break;
+	case ID_NL_OPP: return v ? "Map Default" : "None";
+	default: break;
+	}
 	switch (id) {
 	case ID_SET_RACE:
 		return v == 0 ? str_of(S_STR, 46, 10, "Map Default", NULL) : v == 1 ? str_of(S_STR, 46, 19, "Human", NULL) : str_of(S_STR, 46, 20, "Orc", NULL);
@@ -954,6 +993,135 @@ static void camp_launch(void)
 	g_scr = MENU_SCR_NONE;
 }
 
+/* ---------------------------------------------------------------- network screens */
+
+static int net_port(void) { return w2cfg_extra_int("net_port", NET_PORT); }
+
+/* the host's map choice goes to everyone: name, CRC-32 of the file, player slots */
+static void lobby_send_map(void)
+{
+	const MapEnt *m;
+	unsigned char *d;
+	unsigned long n = 0;
+	uint32_t crc = 0;
+	if (!net_is_host() || g_msel < 0 || g_msel >= g_nmaps) return;
+	m = &g_maps[g_msel];
+	d = map_load(m, &n);
+	if (d) { crc = net_crc32(d, n); map_free(m, d); }
+	net_set_map(m->builtin, m->name, m->path, crc, m->players);
+}
+
+/* client: find the host's map among ours (same name and CRC) */
+static void lobby_find_map(void)
+{
+	const NetSetup *ns = net_setup();
+	int i;
+	maps_build();
+	for (i = 0; i < g_nmaps; i++) {
+		const MapEnt *m = &g_maps[i];
+		unsigned char *d;
+		unsigned long n = 0;
+		uint32_t crc;
+		if (strcmp(m->name, ns->map)) continue;
+		d = map_load(m, &n);
+		if (!d) continue;
+		crc = net_crc32(d, n);
+		map_free(m, d);
+		if (crc != ns->crc) continue;
+		net_set_mapok_at(1, m->builtin, m->path);
+		g_msel = i;
+		if (g_prev_for != g_msel) preview_build();
+		w2_log("menu: network map '%s' found", m->name);
+		return;
+	}
+	w2_log("menu: network map '%s' (crc %08lx) not found here", ns->map, (unsigned long)ns->crc);
+	net_set_mapok_at(0, 0, "");
+}
+
+static void net_go_lobby(void)
+{
+	n_race = 0; n_res = 0; n_units = 0; n_opp = 0;
+	g_err = NULL;
+	go(MENU_SCR_LOBBY);
+	if (net_is_host()) { lobby_send_map(); net_push(); }
+}
+
+/* host-only items of the lobby are hidden on the clients */
+static int shown(const MItem *m)
+{
+	if (m->scr != MENU_SCR_LOBBY) return 1;
+	if (m->id == ID_NL_START || m->id == ID_NL_SELECT) return net_is_host();
+	return 1;
+}
+
+static void draw_net_extra(void)
+{
+	txt_c(FONT_GAME, FC_YELLOW, 320, 166, "Multi Player Game over TCP/IP: same version and map for all");
+	if (g_err) txt_c(FONT_GAME, FC_WHITE, 320, 368, g_err);
+	else if (net_state() == NET_FAILED || net_state() == NET_RELAY) txt_c(FONT_GAME, FC_WHITE, 320, 368, net_status());
+}
+
+static void draw_lobby_extra(void)
+{
+	const NetSetup *ns = net_setup();
+	const MapEnt *m = (g_msel >= 0 && g_msel < g_nmaps) ? &g_maps[g_msel] : NULL;
+	int px = 40, py = 120, r, i, y, sh = lo();
+	const char *why;
+	char b[96];
+	txt_c(FONT_LARGE, FC_YELLOW, 320, 24, net_is_host() ? "Network Game - You Host" : "Network Game");
+	txt(FONT_GAME, FC_YELLOW, px, 72, "Scenario:");
+	if (ns->map[0]) {
+		txt(FONT_GAME, FC_WHITE, px, 90, ns->map);
+		if (m && !strcmp(m->name, ns->map)) txt(FONT_GAME, FC_YELLOW, px, 104, m->line);
+	} else txt(FONT_GAME, FC_WHITE, px, 90, net_state() == NET_LOBBY ? "(the host chooses)" : "-");
+	frame_rect(px - 2, py - 2, PREV + 4, PREV + 4, g_xmap[104]);
+	fill(px, py, PREV, PREV, g_xmap[0]);
+	if (g_prev_w && view.buf && m && !strcmp(m->name, ns->map)) {
+		int ox = (px + (PREV - g_prev_w) / 2) >> sh, oy = (py + (PREV - g_prev_h) / 2) >> sh;
+		for (r = 0; r < (g_prev_h >> sh); r++) {
+			unsigned char *o = view.buf + (long)(oy + r) * view.pitch + ox;
+			const unsigned char *s = g_prev + (r << sh) * PREV;
+			int c;
+			for (c = 0; c < (g_prev_w >> sh); c++) o[c] = s[c << sh];
+		}
+	}
+	txt(FONT_GAME, FC_YELLOW, px, 266, "Players:");
+	for (i = 0, y = 284; i < NET_MAX_PEERS; i++) {
+		if (!ns->used[i]) continue;
+		snprintf(b, sizeof b, "%s%s - %s%s", ns->name[i], i == 0 ? " (host)" : "",
+		         ns->race[i] == 1 ? "Human" : ns->race[i] == 2 ? "Orc" : "Map race",
+		         ns->mapok[i] ? "" : " - no map");
+		txt(FONT_GAME, i == net_me() ? FC_WHITE : FC_YELLOW, px, y, b);
+		if (i) { snprintf(b, sizeof b, "%d ms", ns->ping[i]); txt(FONT_GAME, FC_GREY, px + 280, y, b); }
+		y += 17;
+	}
+	if (g_err) why = g_err;
+	else if (net_state() != NET_LOBBY) why = net_status();
+	else if (net_is_host()) { why = net_can_start(); if (!why) why = "Ready - press Start Game."; }
+	else why = ns->mapok[net_me()] ? "Waiting for the host to start the game." : (ns->map[0] ? "You do not have this map (same file needed)." : net_status());
+	txt(FONT_GAME, FC_WHITE, px, 440, why);
+}
+
+static int raw_letter(int code);
+static void edit_key(int code)
+{
+	static const char num[] = "1234567890";
+	int n = (int)strlen(g_addr), c = 0, l;
+	if (code == 0x41) { if (n) g_addr[n - 1] = 0; return; }        /* backspace */
+	if (code == 0x46) { g_addr[0] = 0; return; }                  /* del */
+	if (code >= 0x01 && code <= 0x0A) c = num[code - 1];
+	else if (code == 0x0F) c = '0';
+	else if (code >= 0x1D && code <= 0x1F) c = '1' + code - 0x1D;
+	else if (code >= 0x2D && code <= 0x2F) c = '4' + code - 0x2D;
+	else if (code >= 0x3D && code <= 0x3F) c = '7' + code - 0x3D;
+	else if (code == 0x39 || code == 0x3C) c = '.';
+	else if (code == 0x0B || code == 0x4A) c = '-';
+	else if ((l = raw_letter(code)) != 0) c = l;
+	if (c && n < (int)sizeof g_addr - 1) { g_addr[n] = (char)c; g_addr[n + 1] = 0; }
+}
+
+void menu_set_error(const char *e) { g_err = e; g_redraw = 1; }
+
 /* ---------------------------------------------------------------- actions */
 
 static void start_game(void)
@@ -989,6 +1157,24 @@ static void start_game(void)
 	g_scr = MENU_SCR_NONE;
 }
 
+/* a network game starts (net_take_start filled s from the host's setup): as start_game */
+void menu_net_start(const W2Setup *s)
+{
+	camp_stop();
+	g_game_type = 0;
+	g_err = NULL;
+	if (game_start(s) != 0) {
+		w2_log("menu: the network game could not start");
+		net_stop();
+		g_err = "The network game could not start";
+		game_state = GS_MENU;
+		go(MENU_SCR_MAIN);
+		return;
+	}
+	if (assets_era() >= 0 && assets_era() <= 2) { assets_load_palette(ASSET_DATA, g_era_pal[assets_era()]); assets_apply_palette(); }
+	g_scr = MENU_SCR_NONE;
+}
+
 static void leave_end(void)
 {
 	game_state = GS_MENU;
@@ -1013,6 +1199,40 @@ static void activate(int i)
 	w2_log("menu: activate item %d (screen %d)", m->id, g_scr);
 	switch (m->id) {
 	case ID_SINGLE: g_err = NULL; go(MENU_SCR_SINGLE); break;
+	case ID_MULTI:
+		g_err = NULL;
+		if (!g_addr_ok) { const char *a = w2cfg_extra("net_address"); snprintf(g_addr, sizeof g_addr, "%s", a ? a : ""); g_addr_ok = 1; }
+		go(MENU_SCR_NET);
+		break;
+	case ID_NET_ADDR: break;
+	case ID_NET_HOST:
+		g_err = NULL;
+		if (net_host(net_port()) == 0) net_go_lobby();
+		else g_err = net_status();
+		break;
+	case ID_NET_JOIN:
+		g_err = NULL;
+		if (!g_addr[0]) { g_err = "Type the host's address first."; break; }
+		w2cfg_set_extra("net_address", g_addr);
+		if (w2cfg_save(&w2_cfg, W2CFG_FILE)) w2_log("menu: could not write %s", W2CFG_FILE);
+		if (net_join(g_addr, net_port()) == 0) net_go_lobby();
+		else g_err = net_status();
+		break;
+	case ID_NET_PREV: net_stop(); go(MENU_SCR_MAIN); break;
+	case ID_NL_RACE: case ID_NL_RES: case ID_NL_UNITS: case ID_NL_OPP: cycle_add(m->id, 1); break;
+	case ID_NL_START: {
+		const char *why = net_can_start();
+		g_err = NULL;
+		if (why) g_err = why;
+		else if (net_start()) g_err = "Could not start.";
+		break;
+	}
+	case ID_NL_SELECT:
+		g_maps_for_lobby = 1;
+		g_lsel = g_msel; g_ltop = g_lsel - LIST_ROWS / 2; if (g_ltop < 0) g_ltop = 0;
+		go(MENU_SCR_MAPS);
+		break;
+	case ID_NL_CANCEL: net_stop(); g_err = NULL; go(MENU_SCR_NET); break;
 	case ID_SP_CAMPAIGN: go(MENU_SCR_CAMPAIGN); break;
 	case ID_SP_CUSTOM: g_err = NULL; camp_stop(); go(MENU_SCR_SETUP); break;
 	case ID_SP_PREV: go(MENU_SCR_MAIN); break;
@@ -1055,9 +1275,13 @@ static void activate(int i)
 		if (g_lsel >= 0 && g_lsel < g_nmaps) g_msel = g_lsel;
 		if (s_opp > opp_max()) s_opp = 0;
 		g_err = NULL;
+		if (g_maps_for_lobby) { g_maps_for_lobby = 0; go(MENU_SCR_LOBBY); lobby_send_map(); break; }
 		go(MENU_SCR_SETUP);
 		break;
-	case ID_MAP_CANCEL: go(MENU_SCR_SETUP); break;
+	case ID_MAP_CANCEL:
+		if (g_maps_for_lobby) { g_maps_for_lobby = 0; go(MENU_SCR_LOBBY); break; }
+		go(MENU_SCR_SETUP);
+		break;
 	case ID_END_CONTINUE: leave_end(); break;
 	default: break;
 	}
@@ -1106,6 +1330,15 @@ static void draw_item(int i)
 		txt(FONT_GAME, foc ? FC_WHITE : FC_YELLOW, m->x - 130, m->y + (m->h - fh) / 2 + 1, t);
 		wdraw(44, m->x, m->y);
 		txt(FONT_GAME, foc ? FC_WHITE : FC_YELLOW, m->x + 8, m->y + (m->h - fh) / 2 + 1, cycle_text(m->id));
+		break;
+	}
+	case K_EDIT: {
+		char b[72];
+		txt(FONT_GAME, foc ? FC_WHITE : FC_YELLOW, m->x, m->y - 17, t);
+		fill(m->x, m->y, m->w, m->h, g_xmap[0]);
+		frame_rect(m->x, m->y, m->w, m->h, g_xmap[104]);
+		snprintf(b, sizeof b, "%s%s", g_addr, foc && ((g_ticks >> 3) & 1) ? "_" : "");
+		txt(FONT_GAME, FC_WHITE, m->x + 6, m->y + (m->h - assets_font_height(FONT_GAME)) / 2 + 1, b);
 		break;
 	}
 	case K_CHECK:
@@ -1216,6 +1449,8 @@ void menu_draw(void)
 		txt_c(FONT_LARGE, FC_YELLOW, 320, 78, str_of(S_STR, 10, 0, "Options", NULL));
 		break;
 	case MENU_SCR_SETUP: draw_setup_extra(); break;
+	case MENU_SCR_NET: draw_net_extra(); break;
+	case MENU_SCR_LOBBY: draw_lobby_extra(); break;
 	case MENU_SCR_MAPS: {
 		const MapEnt *m = (g_lsel >= 0 && g_lsel < g_nmaps) ? &g_maps[g_lsel] : NULL;
 		txt_c(FONT_LARGE, FC_YELLOW, 320, 78, str_of(S_MUS, 0, 2, "Select Scenario", NULL));
@@ -1237,7 +1472,8 @@ void menu_draw(void)
 		break;
 	default: break;
 	}
-	for (i = 0; i < NITEMS; i++) if (g_items[i].scr == g_scr) draw_item(i);
+	for (i = 0; i < NITEMS; i++) if (g_items[i].scr == g_scr && shown(&g_items[i])) draw_item(i);
+	if (g_scr == MENU_SCR_MAIN && net_state() == NET_RELAY) txt_c(FONT_GAME, FC_WHITE, 320, 420, "Your network game goes on for the others: keep the game running.");
 }
 
 /* ---------------------------------------------------------------- input */
@@ -1247,7 +1483,7 @@ static int hit(int x, int y)
 	int i;
 	for (i = 0; i < NITEMS; i++) {
 		const MItem *m = &g_items[i];
-		if (m->scr == g_scr && x >= m->x && x < m->x + m->w && y >= m->y && y < m->y + m->h) return i;
+		if (m->scr == g_scr && shown(m) && x >= m->x && x < m->x + m->w && y >= m->y && y < m->y + m->h) return i;
 	}
 	return -1;
 }
@@ -1257,7 +1493,7 @@ static void focus_step(int d)
 	int i, n = NITEMS, k = g_focus < 0 ? (d > 0 ? -1 : 0) : g_focus;
 	for (i = 0; i < n; i++) {
 		k = (k + d + n) % n;
-		if (g_items[k].scr == g_scr && focusable(&g_items[k])) { g_focus = k; return; }
+		if (g_items[k].scr == g_scr && focusable(&g_items[k]) && shown(&g_items[k])) { g_focus = k; return; }
 	}
 }
 
@@ -1266,7 +1502,9 @@ static void back(void)
 	switch (g_scr) {
 	case MENU_SCR_OPTIONS: click(); go(MENU_SCR_MAIN); break;
 	case MENU_SCR_SETUP: click(); go(MENU_SCR_SINGLE); break;
-	case MENU_SCR_MAPS: click(); go(MENU_SCR_SETUP); break;
+	case MENU_SCR_MAPS: click(); if (g_maps_for_lobby) { g_maps_for_lobby = 0; go(MENU_SCR_LOBBY); } else go(MENU_SCR_SETUP); break;
+	case MENU_SCR_NET: click(); net_stop(); go(MENU_SCR_MAIN); break;
+	case MENU_SCR_LOBBY: click(); net_stop(); go(MENU_SCR_NET); break;
 	case MENU_SCR_END: leave_end(); break;
 	case MENU_SCR_SINGLE: click(); go(MENU_SCR_MAIN); break;
 	case MENU_SCR_CAMPAIGN: click(); go(MENU_SCR_SINGLE); break;
@@ -1297,6 +1535,11 @@ static int on_key(int code)
 	if (g_scr == MENU_SCR_ACT) { camp_after_act(1); return 1; }
 	if (g_scr == MENU_SCR_BRIEF && (code == 0x45 || code == 0x44 || code == 0x43)) { camp_launch(); return 1; }   /* Esc / Return / Enter */
 	if (g_scr == MENU_SCR_FINAL) { to_main(); return 1; }
+	if (g_focus >= 0 && g_items[g_focus].kind == K_EDIT && code != 0x45 && code != 0x42 && code != 0x4C && code != 0x4D) {
+		if (code == 0x44 || code == 0x43) { int k; for (k = 0; k < NITEMS; k++) if (g_items[k].id == ID_NET_JOIN) { activate(k); break; } }
+		else edit_key(code);
+		return 1;
+	}
 	switch (code) {
 	case 0x45: back(); return 1;                                            /* Esc */
 	case 0x4C: if (g_scr == MENU_SCR_MAPS || g_scr == MENU_SCR_LEVELS) list_move(-1); else focus_step(-1); return 1;   /* up */
@@ -1418,6 +1661,15 @@ void menu_tick(void)
 {
 	unsigned long el = amigagfx_millis() - g_scr_t0;
 	g_ticks++;
+	if (g_scr == MENU_SCR_NET && g_focus >= 0 && g_items[g_focus].kind == K_EDIT && (g_ticks & 7) == 0) g_redraw = 1;   /* cursor */
+	if (g_scr == MENU_SCR_LOBBY || g_scr == MENU_SCR_NET || g_scr == MENU_SCR_MAPS) {
+		if (net_map_lookup_needed()) lobby_find_map();
+		if (!net_is_host() && net_state() != NET_OFF) {   /* the host's options */
+			const NetSetup *ns = net_setup();
+			n_res = ns->res; n_units = ns->units; n_opp = ns->opp != 0;
+		}
+		if (net_setup_serial() != g_net_serial) { g_net_serial = net_setup_serial(); g_redraw = 1; }
+	}
 	if (g_scr == MENU_SCR_ACT && el > 6000) { camp_after_act(1); return; }
 	if (g_scr == MENU_SCR_BRIEF || g_scr == MENU_SCR_FINAL) {
 		int h = g_scr == MENU_SCR_BRIEF ? BR_H : 300, off, mx = g_br_th - h;

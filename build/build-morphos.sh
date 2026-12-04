@@ -24,7 +24,7 @@ for p in "$REPO"/src/*.c; do
 	[ -s "$OUT/obj/$f.warn" ] && { echo "--- warnings: $f"; cat "$OUT/obj/$f.warn"; }
 	OBJS="$OBJS $OUT/obj/$f.o"
 done
-for b in amiga_gfx amiga_stack amiga_trap amiga_uclock amiga_audio amiga_adpcm w2_sys cellcmp mos_c2p_stubs; do
+for b in amiga_gfx amiga_stack amiga_trap amiga_uclock amiga_audio amiga_adpcm w2_sys cellcmp net_amiga mos_c2p_stubs; do
 	$CC $CF -c "$REPO/native/$b.c" -o "$OUT/obj/$b.o" 2> "$OUT/obj/$b.warn" || { cat "$OUT/obj/$b.warn"; echo "COMPILE FAILED: $b.c"; exit 1; }
 	[ -s "$OUT/obj/$b.warn" ] && { echo "--- warnings: $b.c"; cat "$OUT/obj/$b.warn"; }
 	OBJS="$OBJS $OUT/obj/$b.o"

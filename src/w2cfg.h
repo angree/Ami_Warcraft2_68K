@@ -75,6 +75,8 @@ int  w2cfg_save(const W2Cfg *c, const char *path);
 const char *w2cfg_extra(const char *key);
 /* Integer version of w2cfg_extra with a default. */
 int  w2cfg_extra_int(const char *key, int def);
+/* Set or add an extra key (kept for the next w2cfg_save). */
+void w2cfg_set_extra(const char *key, const char *val);
 
 /* Screen size the resolution key stands for (hires 640x480, lores 320x240). */
 int  w2cfg_screen_w(const W2Cfg *c);

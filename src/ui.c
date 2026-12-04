@@ -21,6 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "w2.h"
+#include "net.h"
 #include "ui.h"
 #include "assets.h"
 #include "w2cfg.h"
@@ -596,7 +597,7 @@ static void cast(int s, int spell, int target, int tx, int ty)
 {
 	if (spell >= (int)W2_NUM_SPELLS) return;
 	if (w2.unit[s].mana < spells_mana_cost(spell)) { ui_message("Not enough mana."); return; }
-	cmd_cast(s, spell, target, tx, ty);       /* checks mana, research, range rules (spells.c) */
+	ncmd(NC_CAST, s, target, tx, ty, spell);  /* cmd_cast checks mana, research, range rules (spells.c) */
 }
 
 static void ack(void)
@@ -615,7 +616,7 @@ static void do_button(const w2_button *b)
 	case W2B_UNLOAD:   /* Mac f9_5594: a docked, waiting transport unloads at once, otherwise ask where */
 		if (transport_waiting(lead) || transport_docked(lead)) {
 			for (i = 0; i < w2.select_n; i++) if (transport_is(w2.select[i]))
-				unit_set_order(w2.select[i], W2_ORD_UNLOAD, W2_NO_UNIT, w2.unit[w2.select[i]].tx, w2.unit[w2.select[i]].ty);
+				ncmd(NC_UNLOAD, w2.select[i], -1, 0, 0, 1);   /* 1 = where it is */
 			ack(); break;
 		}
 		g_mode = MODE_TARGET; g_tgt = b; break;
@@ -627,9 +628,9 @@ static void do_button(const w2_button *b)
 			ack();
 		} else { g_mode = MODE_TARGET; g_tgt = b; }
 		break;
-	case W2B_STOP: for (i = 0; i < w2.select_n; i++) cmd_stop(w2.select[i]); ack(); break;
-	case W2B_STAND_GROUND: for (i = 0; i < w2.select_n; i++) cmd_stand(w2.select[i]); ack(); break;
-	case W2B_RETURN_GOODS: for (i = 0; i < w2.select_n; i++) cmd_return(w2.select[i]); ack(); break;
+	case W2B_STOP: for (i = 0; i < w2.select_n; i++) ncmd(NC_STOP, w2.select[i], -1, 0, 0, 0); ack(); break;
+	case W2B_STAND_GROUND: for (i = 0; i < w2.select_n; i++) ncmd(NC_STAND, w2.select[i], -1, 0, 0, 0); ack(); break;
+	case W2B_RETURN_GOODS: for (i = 0; i < w2.select_n; i++) ncmd(NC_RETURN, w2.select[i], -1, 0, 0, 0); ack(); break;
 	case W2B_BUTTON: g_level = b->arg; break;
 	case W2B_BUILD:
 		t = w2_unit(b->arg);
@@ -637,18 +638,18 @@ static void do_button(const w2_button *b)
 		break;
 	case W2B_TRAIN_UNIT:
 		t = w2_unit(b->arg);
-		if (t && afford(p, t->gold, t->wood, t->oil, t->food < 0 ? -t->food : 0)) cmd_train(lead, b->arg);
+		if (t && afford(p, t->gold, t->wood, t->oil, t->food < 0 ? -t->food : 0)) ncmd(NC_TRAIN, lead, -1, 0, 0, b->arg);
 		break;
 	case W2B_UPGRADE_TO:
 		t = w2_unit(b->arg);
-		if (t && afford(p, t->gold, t->wood, t->oil, 0)) cmd_upgrade_to(lead, b->arg);
+		if (t && afford(p, t->gold, t->wood, t->oil, 0)) ncmd(NC_UPGRADE_TO, lead, -1, 0, 0, b->arg);
 		break;
 	case W2B_RESEARCH:
 		if (b->arg < W2_NUM_UPGRADES && afford(p, w2_upgrades[b->arg].gold, w2_upgrades[b->arg].wood, w2_upgrades[b->arg].oil, 0))
-			cmd_research(lead, b->arg);
+			ncmd(NC_RESEARCH, lead, -1, 0, 0, b->arg);
 		break;
 	case W2B_CANCEL: g_mode = MODE_NORMAL; g_level = 0; break;
-	case W2B_CANCEL_UPGRADE: case W2B_CANCEL_TRAIN_UNIT: case W2B_CANCEL_BUILD: cmd_cancel(lead); break;
+	case W2B_CANCEL_UPGRADE: case W2B_CANCEL_TRAIN_UNIT: case W2B_CANCEL_BUILD: ncmd(NC_CANCEL, lead, -1, 0, 0, 0); break;
 	default: break;
 	}
 }
@@ -663,17 +664,17 @@ static void do_target(int px, int py, int tu)
 		int s = w2.select[i];
 		if (is_bld(s) && a != W2B_ATTACK && a != W2B_STOP) continue;
 		switch (a) {
-		case W2B_MOVE: if (tu >= 0 && tu != s) cmd_follow(s, tu); else cmd_move(s, tx, ty); break;
+		/* orders go through ncmd (net.c): at once in a single player game, at the next turn in a network game */
+		case W2B_MOVE: ncmd(NC_FOLLOW, s, tu, tx, ty, 0); break;   /* follow the unit, else move */
 		case W2B_ATTACK:   /* Mac f9_5A8E: a unit -> attack it, a wall tile -> attack the wall, else attack-move */
-			if (tu >= 0 && tu != s) cmd_attack(s, tu);
-			else if (!(pud_wall_at(tx, ty) && cmd_attack_wall(s, tx, ty))) cmd_attack_move(s, tx, ty);
+			ncmd(NC_ATTACK, s, tu, tx, ty, 0);
 			break;
-		case W2B_PATROL: cmd_patrol(s, tx, ty); break;
-		case W2B_ATTACK_GROUND: cmd_attack_ground(s, tx, ty); break;
-		case W2B_HARVEST: cmd_harvest(s, tu, tx, ty); break;
-		case W2B_REPAIR: if (tu >= 0) cmd_repair(s, tu); break;
-		case W2B_UNLOAD: unit_set_order(s, W2_ORD_UNLOAD, W2_NO_UNIT, tx, ty); break;
-		case W2B_DEMOLISH: unit_set_order(s, W2_ORD_DEMOLISH, tu >= 0 ? tu : W2_NO_UNIT, tx, ty); break;
+		case W2B_PATROL: ncmd(NC_PATROL, s, -1, tx, ty, 0); break;
+		case W2B_ATTACK_GROUND: ncmd(NC_ATTACK_GROUND, s, -1, tx, ty, 0); break;
+		case W2B_HARVEST: ncmd(NC_HARVEST, s, tu, tx, ty, 0); break;
+		case W2B_REPAIR: if (tu >= 0) ncmd(NC_REPAIR, s, tu, tx, ty, 0); break;
+		case W2B_UNLOAD: ncmd(NC_UNLOAD, s, -1, tx, ty, 0); break;
+		case W2B_DEMOLISH: ncmd(NC_DEMOLISH, s, tu, tx, ty, 0); break;
 		case W2B_CAST_SPELL: cast(s, g_tgt->arg, tu, tx, ty); break;
 		}
 	}
@@ -689,7 +690,7 @@ static void smart(int px, int py, int tu)
 	for (i = 0; i < w2.select_n; i++) {
 		int s = w2.select[i];
 		if (is_bld(s)) continue;
-		cmd_smart(s, px >> 5, py >> 5, tu);
+		ncmd(NC_SMART, s, tu, px >> 5, py >> 5, 0);
 		n++;
 	}
 	if (n) { mark(px, py); ack(); }
@@ -713,7 +714,7 @@ static void try_place(int px, int py)
 	place_tile(px, py, &tx, &ty);
 	if (!unit_ok(g_place_builder) || !is_own(g_place_builder)) { g_mode = MODE_NORMAL; return; }
 	if (!econ_place_ok(me(), g_place_type, tx, ty, g_place_builder)) { ui_message("You cannot build there."); return; }
-	cmd_build(g_place_builder, g_place_type, tx, ty);
+	ncmd(NC_BUILD, g_place_builder, -1, tx, ty, g_place_type);
 	snd_unit(g_place_builder, 1);
 	if (!g_shift) { g_mode = MODE_NORMAL; g_level = 0; }
 }
@@ -1168,7 +1169,13 @@ static int *opt_val(int i, int *lo, int *hi)
 	switch (i) {
 	case 0: return &w2_cfg.sfx_volume;
 	case 1: return &w2_cfg.music_volume;
-	case 2: *lo = 1; *hi = 5; return &w2_cfg.game_speed;
+	case 2: {   /* a network game runs at the host's speed: the slider shows it and changes nothing */
+		static int fixed;
+		*lo = 1; *hi = 5;
+		if (!net_active()) return &w2_cfg.game_speed;
+		fixed = w2_cfg.game_speed;
+		return &fixed;
+	}
 	default: *lo = 1; *hi = 5; return &w2_cfg.scroll_speed;
 	}
 }
@@ -1505,7 +1512,7 @@ static void minimap_at(int sx, int sy, int center)
 	if (center) view_center_on(tx * 32 + 16, ty * 32 + 16);
 	else if (sel_own()) {
 		int i;
-		for (i = 0; i < w2.select_n; i++) if (!is_bld(w2.select[i])) cmd_move(w2.select[i], tx, ty);
+		for (i = 0; i < w2.select_n; i++) if (!is_bld(w2.select[i])) ncmd(NC_MOVE, w2.select[i], -1, tx, ty, 0);
 		mark(tx * 32 + 16, ty * 32 + 16);
 		ack();
 	}

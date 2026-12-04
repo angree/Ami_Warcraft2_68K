@@ -20,6 +20,7 @@
 #include "amiga_uclock.h"
 #include "ui.h"
 #include "campaign.h"
+#include "net.h"
 
 W2World w2;
 W2View view;
@@ -57,7 +58,11 @@ static int g_clear;                /* frames that still clear the whole buffer (
 static uint8_t g_present[8];       /* player had units/buildings at the start */
 static int g_end_wait;
 static int g_full_frame;            /* this frame must be converted whole */
-static int g_was_menu = 1;          /* the previous frame was not the game */             /* cycles from game over to the end screen */
+static int g_was_menu = 1;          /* the previous frame was not the game */
+static int g_netbot;                /* w2.cfg netbot=1: random orders for the local player (network test) */
+static int g_stall_msg;             /* "waiting for players" shown for this stall */
+static int g_hash_log, g_dump_at = -1;
+static int g_autonet, g_automap;    /* test: w2.cfg net_autohost=N (start when N clients are in) / net_autojoin=addr */
 
 #define RAW_UP    0x4C
 #define RAW_DOWN  0x4D
@@ -134,10 +139,11 @@ static void center_on_local(void)
 int game_start(const W2Setup *s)
 {
 	static const int32_t res_tab[4][3] = { { 0, 0, 0 }, { 2000, 1000, 1000 }, { 5000, 2000, 2000 }, { 10000, 5000, 5000 } };
-	int p, local = -1, kept = 0, r;
+	int p, local = -1, kept = 0, r, net_slot[8], is_net[8];
 	W2Setup def;
 	if (!s) { memset(&def, 0, sizeof def); def.builtin_pud = PUD_BUILTIN_SKIRMISH_FIRST; def.local_player = -1; def.local_race = -1; s = &def; }
 
+	memset(is_net, 0, sizeof is_net);
 	r = s->builtin_pud > 0 ? pud_load_builtin(s->builtin_pud) : pud_load_file(s->pud_path);
 	if (r) { w2_log("game: cannot load map %d %s", s->builtin_pud, s->builtin_pud > 0 ? "" : s->pud_path); return -1; }
 	move_reset_all();
@@ -145,26 +151,47 @@ int game_start(const W2Setup *s)
 	econ_reset();
 
 	/* the local player: the given slot, else the first human slot, else the first slot with anything */
-	if (s->local_player >= 0 && s->local_player < 8) local = s->local_player;
+	if (s->net_peers > 0) {
+		/* network game: peer k gets the k-th human slot of the map, then the computer slots */
+		int ns = 0, k;
+		for (p = 0; p < 8; p++) if (w2.player[p].control == W2_CTRL_HUMAN) net_slot[ns++] = p;
+		for (p = 0; p < 8; p++) if (w2.player[p].control == W2_CTRL_COMPUTER) net_slot[ns++] = p;
+		if (ns < s->net_peers || s->net_me < 0 || s->net_me >= s->net_peers) {
+			w2_log("game: the map has %d player slots for %d players", ns, s->net_peers);
+			return -1;
+		}
+		for (k = 0; k < s->net_peers; k++) { is_net[net_slot[k]] = 1; w2.player[net_slot[k]].control = W2_CTRL_HUMAN; }
+		local = net_slot[s->net_me];
+	}
+	if (s->local_player >= 0 && s->local_player < 8 && local < 0) local = s->local_player;
 	for (p = 0; p < 8 && local < 0; p++) if (w2.player[p].control == W2_CTRL_HUMAN) local = p;
 	for (p = 0; p < 8 && local < 0; p++) if (w2.player[p].control != W2_CTRL_NOBODY) local = p;
 	if (local < 0) local = 0;
 	w2.local_player = (uint8_t)local;
 	w2.player[local].control = W2_CTRL_HUMAN;
-	if (w2cfg_extra_int("spectate", 0)) w2.player[local].control = W2_CTRL_COMPUTER;  /* test: AI plays the local slot too */
+	if (w2cfg_extra_int("spectate", 0) && !s->net_peers) w2.player[local].control = W2_CTRL_COMPUTER;  /* test: AI plays the local slot too */
 
 	/* every other playing slot is the computer (single player skirmish); optionally only N of them */
 	for (p = 0; p < 8; p++) {
 		W2Player *pl = &w2.player[p];
-		if (p == local) continue;
+		if (p == local || is_net[p]) continue;
 		if (pl->control == W2_CTRL_HUMAN) pl->control = W2_CTRL_COMPUTER;
+		if (pl->control == W2_CTRL_COMPUTER && s->opponents < 0) { remove_units_of(p); pl->control = W2_CTRL_NOBODY; continue; }
 		if (pl->control == W2_CTRL_COMPUTER && s->opponents > 0) {
 			if (kept >= s->opponents) { remove_units_of(p); pl->control = W2_CTRL_NOBODY; continue; }
 			kept++;
 		}
 	}
 
-	if (s->local_race == 0 || s->local_race == 1) {
+	if (s->net_peers > 0) {
+		int k;
+		for (k = 0; k < s->net_peers; k++) {
+			int q = net_slot[k], rc = s->net_race[k];
+			if (rc != 0 && rc != 1) continue;
+			if (w2.player[q].race != rc) convert_race(q, rc);
+			w2.player[q].race = (uint8_t)rc;
+		}
+	} else if (s->local_race == 0 || s->local_race == 1) {
 		if (w2.player[local].race != s->local_race) convert_race(local, s->local_race);
 		w2.player[local].race = (uint8_t)s->local_race;
 	}
@@ -202,8 +229,13 @@ int game_start(const W2Setup *s)
 
 	{
 		int seed = w2cfg_extra_int("seed", 0);
-		w2.rng = seed ? (uint32_t)seed : (uint32_t)amigagfx_millis() * 2654435761u + 1u;
+		w2.rng = s->seed ? s->seed : seed ? (uint32_t)seed : (uint32_t)amigagfx_millis() * 2654435761u + 1u;
 	}
+	if (s->net_peers > 0) net_set_slots(net_slot, s->net_peers);
+	g_netbot = w2cfg_extra_int("netbot", 0);
+	g_hash_log = w2cfg_extra_int("hash_log", 0);           /* determinism test: world hash every N cycles */
+	g_dump_at = w2cfg_extra_int("dump_at", -1);             /* and the whole world at cycle N */
+	g_stall_msg = 0;
 	w2.cycle = 0;
 	w2.game_over = 0;
 	g_end_wait = 0;
@@ -228,11 +260,36 @@ int game_start(const W2Setup *s)
 
 void game_end(int result)
 {
+	if (net_active()) net_game_left();     /* the others play on (the host keeps relaying their turns) */
 	snd_music(0);
 	w2.game_over = (uint8_t)(result == 1 || result == 2 ? result : w2.game_over);
 	w2_log("game: end %d at cycle %lu", result, (unsigned long)w2.cycle);
 	if (result >= 1 && result <= 3) { game_state = GS_END; endscreen_enter(result); }
 	else { game_state = GS_MENU; menu_enter(); }
+}
+
+/* a player with nothing left is defeated (world state: every machine of a network game marks it at the
+ * same cycle, also after its own game is over) */
+static void mark_defeated(void)
+{
+	int p;
+	for (p = 0; p < 8; p++) {
+		if (!g_present[p] || w2.player[p].defeated) continue;
+		if (count_units(p, NULL) == 0) {
+			w2.player[p].defeated = 1;
+			w2_log("game: player %d defeated at cycle %lu", p, (unsigned long)w2.cycle);
+		}
+	}
+}
+
+/* a network player left: their units go, they are out of the game (net.c, at the same turn everywhere) */
+void game_net_player_left(int player)
+{
+	if (player < 0 || player >= 8) return;
+	remove_units_of(player);
+	w2.player[player].control = W2_CTRL_NOBODY;
+	w2_log("game: player %d left the network game at cycle %lu", player, (unsigned long)w2.cycle);
+	if (player != w2.local_player) ui_message("A player has left the game.");
 }
 
 /* all present enemies gone -> victory; the local player has nothing left -> defeat */
@@ -241,11 +298,6 @@ static void check_end(void)
 	int p, local = w2.local_player, enemies = 0, had = 0;
 	for (p = 0; p < 8; p++) {
 		if (!g_present[p] || w2.player[p].defeated) continue;
-		if (count_units(p, NULL) == 0) {
-			w2.player[p].defeated = 1;
-			w2_log("game: player %d defeated at cycle %lu", p, (unsigned long)w2.cycle);
-			continue;
-		}
 		if (p != local && ((w2.player[local].enemies >> p) & 1)) enemies++;
 	}
 	if (g_present[local] && w2.player[local].defeated) { w2.game_over = 2; g_end_wait = 90; return; }
@@ -272,6 +324,28 @@ int game_init(void)
 		w2_log("game: campaign autostart failed - menu");
 	}
 	a = w2cfg_extra("autostart");
+	{   /* network test: host waits for net_autohost clients, clients join net_autojoin; map = autostart */
+		const char *aj = w2cfg_extra("net_autojoin");
+		int nh = w2cfg_extra_int("net_autohost", 0), port = w2cfg_extra_int("net_port", NET_PORT);
+		g_automap = a ? atoi(a) : 0;
+		if (nh > 0 && g_automap > 0) {
+			if (net_host(port) == 0) {
+				net_set_map(g_automap, "auto", "", 0, 8);
+				net_set_options(w2cfg_extra_int("autostart_resources", 0), w2cfg_extra_int("autostart_units", 0),
+				                w2cfg_extra_int("autostart_opponents", 0));   /* 0 no computers, 255 all */
+				net_set_race(w2cfg_extra_int("autostart_race", -1) + 1);
+				g_autonet = nh;
+			}
+			w2_log("game: network autohost for %d clients: %s", nh, net_status());
+			game_state = GS_MENU; menu_enter(); return 0;
+		}
+		if (aj && *aj && g_automap > 0) {
+			net_join(aj, port);
+			g_autonet = -1;
+			w2_log("game: network autojoin %s: %s", aj, net_status());
+			game_state = GS_MENU; menu_enter(); return 0;
+		}
+	}
 	if (a && *a) {
 		W2Setup s;
 		char *end;
@@ -312,10 +386,35 @@ static void scroll_tick(void)
 
 void game_tick(void)
 {
-	if (game_state != GS_PLAY) { menu_tick(); return; }
-	if (ui_menu_active()) { ui_tick(); return; }   /* in-game menu open: the world stands still */
 	unsigned long t0, t1, t2, t3, t4, t5;
+	int r;
+	net_service();
+	if (game_state != GS_PLAY) {
+		W2Setup ns;
+		if (g_autonet > 0 && net_state() == NET_LOBBY && net_peers() >= g_autonet + 1 && !net_can_start()) net_start();
+		if (g_autonet < 0 && net_map_lookup_needed()) {
+			net_set_mapok_at(1, g_automap, "");
+			net_set_race(w2cfg_extra_int("autostart_race", -1) + 1);
+		}
+		if (net_take_start(&ns)) { menu_net_start(&ns); return; }
+		menu_tick();
+		return;
+	}
+	/* in-game menu open: the world stands still (not in a network game: the others play on) */
+	if (ui_menu_active() && !net_active()) { ui_tick(); return; }
 	scroll_tick();
+	if (net_active()) {
+		if (net_lost()) { w2_log("game: network connection lost"); game_end(0); return; }
+		if (!net_cycle_ready()) {           /* the turn of the other players is not here yet */
+			if (net_stalled_ms() > 2000 && !g_stall_msg) { g_stall_msg = 1; ui_message("Waiting for the other players..."); }
+			ui_tick();
+			return;
+		}
+		g_stall_msg = 0;
+	}
+	if (g_netbot && !w2.game_over) netbot_tick();
+	if (g_hash_log && w2.cycle % (uint32_t)g_hash_log == 0) w2_log("hash %lu %08lx", (unsigned long)w2.cycle, (unsigned long)net_world_hash());
+	if (g_dump_at >= 0 && w2.cycle == (uint32_t)g_dump_at) net_dump_world(g_dump_at);
 	t0 = amiga_uclock_us();
 	unit_tick_all();
 	t1 = amiga_uclock_us();
@@ -328,8 +427,11 @@ void game_tick(void)
 	t4 = amiga_uclock_us();
 	ui_tick();
 	w2.cycle++;
+	/* rescue + circles always (in a network game also after the local end: world state); the objective
+	 * rule in a campaign */
+	r = (!w2.game_over || net_active()) ? camp_tick() : 0;
+	if (!camp_active()) mark_defeated();
 	if (!w2.game_over) {
-		int r = camp_tick();             /* rescue + circles always; the objective rule in a campaign */
 		t5 = amiga_uclock_us();
 		game_prof_us[5] += t1 - t0; game_prof_us[6] += t2 - t1; game_prof_us[7] += t3 - t2;
 		game_prof_us[8] += t4 - t3; game_prof_us[9] += t5 - t4;
@@ -428,6 +530,8 @@ int game_event(const AmigaGfxEvent *ev)
 
 void game_shutdown(void)
 {
+	if (net_active()) net_game_left();
+	net_stop();
 	snd_music(0);
 	snd_shutdown();
 	assets_shutdown();

@@ -51,3 +51,4 @@ win32.iconified_pause=false
 magic_mouse=true
 magic_mousecursor=1
 win32.start_not_captured=true
+bsdsocket_emu=true

@@ -157,6 +157,21 @@ const char *w2cfg_extra(const char *key)
 	return NULL;
 }
 
+/* set (or add) an extra key; written by the next w2cfg_save */
+void w2cfg_set_extra(const char *key, const char *val)
+{
+	size_t n = strlen(key);
+	int i;
+	for (i = 0; i < g_nextra; i++) {
+		const char *p = g_extra[i] + n;
+		if (strncmp(g_extra[i], key, n)) continue;
+		while (*p == ' ' || *p == '	') p++;
+		if (*p == '=') break;
+	}
+	if (i >= g_nextra) { if (g_nextra >= XMAX) return; i = g_nextra++; }
+	snprintf(g_extra[i], XLEN, "%s=%s", key, val ? val : "");
+}
+
 int w2cfg_extra_int(const char *key, int def)
 {
 	const char *v = w2cfg_extra(key);

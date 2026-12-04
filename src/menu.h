@@ -27,6 +27,12 @@ void menu_force_redraw(void);
 /* Game type chosen in the custom game setup (W2Setup has no field for it yet):
  * 0 use map settings, 1 melee, 2 free for all. */
 int menu_game_type(void);
+/* start the network game the host announced (game.c, after net_take_start) */
+
+struct W2Setup;
+void menu_net_start(const struct W2Setup *s);
+/* an error line for the next menu screen (after menu_enter) */
+void menu_set_error(const char *e);
 
 /* The screen now shown (MENU_SCR_*), for tests and the game shell. */
 enum { MENU_SCR_NONE, MENU_SCR_MOVIE, MENU_SCR_TITLE, MENU_SCR_MAIN, MENU_SCR_OPTIONS, MENU_SCR_SETUP,
@@ -37,6 +43,8 @@ enum { MENU_SCR_NONE, MENU_SCR_MOVIE, MENU_SCR_TITLE, MENU_SCR_MAIN, MENU_SCR_OP
        MENU_SCR_ACT,        /* act title picture before the first mission of an act */
        MENU_SCR_BRIEF,      /* mission briefing: picture, title, scrolling text, objectives, voice */
        MENU_SCR_FINAL,      /* after the last mission: the race's ending text and voice */
+       MENU_SCR_NET,        /* Multi Player Game: host address, Host Game / Join Game */
+       MENU_SCR_LOBBY,      /* network game setup: map, players, races, options, Start (host) */
        MENU_SCR_COUNT };
 int menu_screen(void);
 

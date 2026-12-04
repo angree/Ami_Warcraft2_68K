@@ -101,6 +101,9 @@ int host_map_path(const char *in, char *out, int n)
 	if (!in) { out[0] = 0; return 0; }
 	colon = strchr(in, ':');
 	dl = colon ? (int)(colon - in) : 0;
+#ifdef _WIN32
+	if (dl == 1 && (colon[1] == '/' || colon[1] == '\\')) colon = NULL;   /* Windows host: "D:/..." is a host path */
+#endif
 	if (colon && dl > 0 && dl < (int)sizeof dev && !memchr(in, '/', (size_t)dl)) {
 		memcpy(dev, in, (size_t)dl); dev[dl] = 0;
 		rest = colon + 1;

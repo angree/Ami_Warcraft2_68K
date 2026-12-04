@@ -156,6 +156,11 @@ typedef struct W2Setup {
 	int  opponents;            /* 0 = map default */
 	int  resources;            /* 0 map default, 1 low, 2 medium, 3 high */
 	int  units;                /* 0 map default, 1 one peasant only */
+	/* network game (net.c): opponents -1 = no computer players */
+	int  net_peers;            /* players at the machines, 0 = single player */
+	int  net_me;               /* my index among them (peer k gets the k-th human slot of the map) */
+	int8_t net_race[8];        /* race per peer: -1 map default, 0 human, 1 orc */
+	uint32_t seed;             /* game RNG seed, 0 = w2.cfg seed or the clock */
 } W2Setup;
 int  game_start(const W2Setup *s);     /* load + enter GS_PLAY; 0 = ok */
 void game_end(int result);             /* 1 victory 2 defeat 3 quit to menu */
