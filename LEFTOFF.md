@@ -1,5 +1,21 @@
 # LEFTOFF — hand-off (read first)
 
+## 0.7.0 gra sieciowa (2026-12-04) - gałąź `net-0.7`
+
+- Lockstep po TCP (gwiazda wokół hosta), `src/net.c/.h`, `src/netbot.c`, gniazda `native/net_amiga.c`
+  (bsdsocket: AmigaOS/AROS/MorphOS) i `native/net_host.c` (Winsock/POSIX). Opis: `docs/NETWORK.md`.
+- Wszystkie rozkazy UI idą przez `ncmd()`; menu Multi Player (adres, Host/Join) + lobby.
+- Host na Windows bez WSL: `build/build-host-win.sh` (w64devkit). Testy: `D:\GITHUB\_AmiW2-poza-repo\scratch
+et\`
+  (`group.sh <tag> <map> <ms> <klienci> <opp>`, env `W2X`, `PORT`), determinizm: `scratch\det\` (`cmp.sh`,
+  w2.cfg `hash_log=16`, `dump_at=N`, `ai_log=1..3`).
+- ROZJAZD 68k/x86 ZNALEZIONY: gcc 6.5 (bebbo) z auto-inc-dec zamieniał `btst #6,(1,An)` na `btst #-2,(An)`
+  w pętlach `ai.c` site_why -> inne miejsca farm AI. Naprawa: atrybut `optimize("no-auto-inc-dec")` +
+  BITOP GATE w `build.sh`/`build-win.ps1` (odrzuca bit >7 lub ujemny na pamięci).
+- Wyniki: x86 4/3/2 graczy (mapy 220, 226, 241, 234) 0 desync; Amiga (WinUAE) vs PC 3383 tur z hashem
+  co turę 0 desync; 68k == x86 single player 14272 cykli; lores == hires.
+- Do zrobienia: MorphOS w QEMU vs host, AROS, wydanie 0.7.0 (`build/release-win.ps1`), merge do main.
+
 ## EHB / ECS (2026-11-13) - grafika 64-kolorowa ZROBIONA na hoście, do sprawdzenia w emulatorze
 
 - `backend=ehb` (zawsze 320x240): grafika konwertowana z góry do 64 kolorów EHB. Nowe `src/ehb.c/.h`

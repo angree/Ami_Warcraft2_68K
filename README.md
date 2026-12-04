@@ -7,8 +7,8 @@ The engine is our own code in plain C, written from scratch for the Amiga (chunk
 no FPU needed). **No game data is included and none is needed from us: the game runs on the files of
 your own Warcraft II CD**, which you convert once on a PC with the extractor below.
 
-This is version 0.6.3: the human and orc campaigns of Tides of Darkness and custom games (skirmish)
-against computer opponents on the maps of the CD. See "What works" below. Data converted for 0.1.0 works unchanged.
+This is version 0.7.0: the human and orc campaigns of Tides of Darkness, custom games (skirmish)
+against computer opponents on the maps of the CD and network games between Amigas. See "What works" below. Data converted for 0.1.0 works unchanged.
 
 ## 1. Extract the data from your own CD (on a PC)
 
@@ -58,7 +58,7 @@ Requirements: 68020 or better (68040 / fast 68030 recommended), AGA, an RTG card
 Developed and tested with 2 MB chip + 64 MB fast RAM; the real minimum has not been measured yet.
 Your own maps (`.pud`) go into a drawer `maps` next to the program.
 
-## 3. What works in 0.6.3
+## 3. What works in 0.7.0
 
 - Both campaigns of Tides of Darkness (14 human and 14 orc missions) with the act screens, the
   briefings (text, voice, picture) and the movies of your CD, each mission's objectives as in the
@@ -78,6 +78,18 @@ Your own maps (`.pud`) go into a drawer `maps` next to the program.
 - "Amiga bar": the game keeps its full area under the screen's title bar (on RTG a slightly taller
   mode of the same width is used, e.g. 320x256; without one the bar is left out). "Show FPS" puts
   the frame rate into the bar when it is shown.
+
+New in 0.7.0: **network game** over TCP/IP, 2 to 8 players, between any of our versions - AmigaOS
+3.x (68k), AROS, MorphOS (68k or native binary) - plus computer players. Main menu -> Multi Player
+Game: one player hosts, the others type the host's address and join; the host picks the map,
+resources, units and computer players, everyone picks a race. Needs a TCP/IP stack with
+bsdsocket.library (Roadshow, AmiTCP/Genesis, Miami, AROSTCP, MorphOS NetStack; WinUAE:
+`bsdsocket_emu=true`), port 6400, and the same version of the game and the same map on every
+machine. Every machine runs the whole game and only the orders travel (lockstep), so the game
+speed is the host's and a slow machine slows everyone down. A desync detector compares the world
+of all players every few turns. Tested: Amiga 68k (WinUAE) against the PC test build and 4 players
+on one PC, maps with computer players, 15-25 minutes of random orders each, no desync.
+How it works: [docs/NETWORK.md](docs/NETWORK.md). It does not connect to the original PC or Mac game.
 
 New in 0.6.3: a native MorphOS PowerPC binary, `w2_MorphOS`, in the drawer next to `w2` (tested on
 MorphOS 3.20 in QEMU: RTG 640x480, computer vs computer at 110-140 frames per second).
@@ -119,7 +131,8 @@ New in 0.2.0: the in-game Options page; gold mines and oil patches can be select
 once explored ("Gold Left"); 320x240 on RTG with the Amiga bar no longer cuts off the bottom of the
 game; the frame counter goes into the title bar.
 
-- Not yet: saving games, multiplayer, the Beyond the Dark Portal expansion.
+- Not yet: saving games, the Beyond the Dark Portal expansion; network games over the internet are
+  untested (made for a LAN; a far host means a longer delay between a click and the order).
   On MorphOS the native binary was tested in QEMU, not yet on real hardware. Big battles and long scrolling still cost
   more than a quiet screen.
 
