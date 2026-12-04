@@ -525,6 +525,18 @@ void net_dump_world(long turn)
 	if (!f) return;
 	fprintf(f, "turn %ld cycle %lu rng %08lx hash %08lx unit_hi %d mapver %lu\n", turn, (unsigned long)w2.cycle,
 	        (unsigned long)w2.rng, (unsigned long)net_world_hash(), w2.unit_hi, (unsigned long)w2.map.version);
+	{   /* map layers as checksums: terrain flags, wood, occupation, fog */
+		uint32_t hf = 0, hw = 0, ho = 0, ha = 0, he = 0, hv = 0;
+		int i, n = w2.map.w * w2.map.h;
+		for (i = 0; i < n; i++) {
+			hf = hf * 31u + w2.map.flags[i]; hw = hw * 31u + w2.map.wood[i];
+			ho = ho * 31u + w2.map.occ_ground[i]; ha = ha * 31u + w2.map.occ_air[i];
+			he = he * 31u + w2.map.explored[i]; hv = hv * 31u + w2.map.visible[i];
+		}
+		fprintf(f, "map flags %08lx wood %08lx occ %08lx air %08lx explored %08lx visible %08lx
+", (unsigned long)hf,
+		        (unsigned long)hw, (unsigned long)ho, (unsigned long)ha, (unsigned long)he, (unsigned long)hv);
+	}
 	for (p = 0; p < 8; p++)
 		fprintf(f, "P%d ctl %d def %d g %ld w %ld o %ld food %d/%d upg %08lx\n", p, w2.player[p].control, w2.player[p].defeated,
 		        (long)w2.player[p].gold, (long)w2.player[p].wood, (long)w2.player[p].oil, w2.player[p].food_used,

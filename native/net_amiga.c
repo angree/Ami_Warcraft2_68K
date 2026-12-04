@@ -28,6 +28,12 @@
 #define EISCONN 56
 #endif
 
+#ifdef __MORPHOS__
+typedef LONG w2_socklen;      /* the MorphOS SDK has no socklen_t: lengths are LONG */
+#else
+typedef socklen_t w2_socklen;
+#endif
+
 struct Library *SocketBase;
 
 #define MAXS 16
@@ -102,7 +108,7 @@ int wnet_listen(int port)
 int wnet_accept(int ls)
 {
 	struct sockaddr_in a;
-	socklen_t al = sizeof a;
+	w2_socklen al = sizeof a;
 	long s, one = 1;
 	if (!SocketBase || ls < 0) return -1;
 	s = accept(ls, (struct sockaddr *)&a, &al);
@@ -144,7 +150,7 @@ int wnet_connected(int s)
 	fd_set w, x;
 	struct timeval tv;
 	long r, err = 0;
-	socklen_t el = sizeof err;
+	w2_socklen el = sizeof err;
 	if (!SocketBase || s < 0) return -1;
 	FD_ZERO(&w); FD_ZERO(&x);
 	FD_SET(s, &w); FD_SET(s, &x);
