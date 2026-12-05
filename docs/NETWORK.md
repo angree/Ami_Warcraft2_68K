@@ -72,3 +72,8 @@ host's network (the guest reaches the PC as 127.0.0.1).
   changes the world on purpose at cycle N (checks the detector); `hash_log=N` + `dump_at=N` log the
   world hash every N cycles / dump it at cycle N in any game (single player determinism test across
   machines).
+- Fast tests: `turbo=N` runs N game cycles per drawn frame with no speed limit, `quit_cycle=N` leaves
+  the program at game cycle N (or when the own game is over and nobody needs the host's relay). With the
+  host build's virtual clock (no `W2_REALTIME`) and `net_delay=2` a network game of 100 000 cycles
+  (about 55 minutes of play) between 2-4 copies on one PC takes about 15 s; an Amiga in WinUAE sets the
+  pace for everyone (68020, CPU throttled: about 6x real time).

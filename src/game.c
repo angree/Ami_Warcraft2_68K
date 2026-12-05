@@ -61,7 +61,7 @@ static int g_full_frame;            /* this frame must be converted whole */
 static int g_was_menu = 1;          /* the previous frame was not the game */
 static int g_netbot;                /* w2.cfg netbot=1: random orders for the local player (network test) */
 static int g_stall_msg;             /* "waiting for players" shown for this stall */
-static int g_hash_log, g_dump_at = -1;
+static int g_hash_log, g_dump_at = -1, g_quit_cycle, g_test_played;
 static int g_autonet, g_automap;    /* test: w2.cfg net_autohost=N (start when N clients are in) / net_autojoin=addr */
 
 #define RAW_UP    0x4C
@@ -235,6 +235,7 @@ int game_start(const W2Setup *s)
 	g_netbot = w2cfg_extra_int("netbot", 0);
 	g_hash_log = w2cfg_extra_int("hash_log", 0);           /* determinism test: world hash every N cycles */
 	g_dump_at = w2cfg_extra_int("dump_at", -1);             /* and the whole world at cycle N */
+	g_quit_cycle = w2cfg_extra_int("quit_cycle", 0);        /* test: leave the program at game cycle N */
 	g_stall_msg = 0;
 	w2.cycle = 0;
 	w2.game_over = 0;
@@ -397,6 +398,8 @@ void game_tick(void)
 			net_set_race(w2cfg_extra_int("autostart_race", -1) + 1);
 		}
 		if (net_take_start(&ns)) { menu_net_start(&ns); return; }
+		/* test mode (quit_cycle): our game is over - leave once nobody needs our relay any more */
+		if (g_quit_cycle && g_test_played && net_state() != NET_RELAY) { w2_log("quit: game over (test mode)"); game_quit(); return; }
 		menu_tick();
 		return;
 	}
@@ -415,6 +418,8 @@ void game_tick(void)
 	if (g_netbot && !w2.game_over) netbot_tick();
 	if (g_hash_log && w2.cycle % (uint32_t)g_hash_log == 0) w2_log("hash %lu %08lx", (unsigned long)w2.cycle, (unsigned long)net_world_hash());
 	if (g_dump_at >= 0 && w2.cycle == (uint32_t)g_dump_at) net_dump_world(g_dump_at);
+	g_test_played = 1;
+	if (g_quit_cycle && w2.cycle >= (uint32_t)g_quit_cycle) { w2_log("quit: cycle %lu reached", (unsigned long)w2.cycle); game_quit(); }
 	t0 = amiga_uclock_us();
 	unit_tick_all();
 	t1 = amiga_uclock_us();

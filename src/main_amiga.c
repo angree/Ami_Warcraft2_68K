@@ -311,6 +311,7 @@ int w2_main(void)
 	int rc = 0, fps10 = 0, nfps = 0, w2_cfg_prof;
 	unsigned long u0, u1, u1b, u2, p_blit = 0, p_logic = 0, p_draw = 0, p_cyc = 0, p_drop = 0;
 	unsigned long t_tick, t_fps, f_fps;
+	int g_turbo;
 
 	remove(LOGFILE);                                   /* freopen("w") does not truncate here */
 	freopen(LOGFILE, "w", stdout);
@@ -348,6 +349,8 @@ int w2_main(void)
 
 	w2_cfg_prof = w2cfg_extra_int("profile", 0);
 	g_cellcmp = w2cfg_extra_int("cellcmp", 1);
+	g_turbo = w2cfg_extra_int("turbo", 0);
+	if (g_turbo) w2_log("turbo: %d cycles per frame, no speed limit (test mode)", g_turbo);
 	t_tick = t_fps = amigagfx_millis();
 	f_fps = 0;
 	while (!g_quit) {
@@ -361,8 +364,13 @@ int w2_main(void)
 		if (g_quit || game_wants_quit()) break;
 		now = amigagfx_millis();
 		u0 = amiga_uclock_us();
-		for (n = 0; now - t_tick >= w2_tick_ms() && n < 5; n++) { game_tick(); t_tick += w2_tick_ms(); }
-		if (now - t_tick >= w2_tick_ms()) { t_tick = now; p_drop++; }  /* too far behind: drop the backlog */
+		if (g_turbo) {   /* test mode: no speed limit, g_turbo cycles per drawn frame (lockstep keeps the pace) */
+			for (n = 0; n < g_turbo && !game_wants_quit(); n++) game_tick();
+			t_tick = now;
+		} else {
+			for (n = 0; now - t_tick >= w2_tick_ms() && n < 5; n++) { game_tick(); t_tick += w2_tick_ms(); }
+			if (now - t_tick >= w2_tick_ms()) { t_tick = now; p_drop++; }  /* too far behind: drop the backlog */
+		}
 		u1 = amiga_uclock_us();
 		{
 			int dr = game_draw(amigagfx_chunky(), amigagfx_pitch(), amigagfx_game_width(), amigagfx_game_height());
@@ -383,7 +391,7 @@ int w2_main(void)
 		g_frames++;
 		if (now - t_fps >= 2000) {
 			fps10 = (int)((g_frames - f_fps) * 10000UL / (now - t_fps));
-			if (++nfps % 5 == 1) w2_log("frames %lu, %d.%d fps", g_frames, fps10 / 10, fps10 % 10);
+			if (++nfps % (g_turbo ? 500 : 5) == 1) w2_log("frames %lu, %d.%d fps", g_frames, fps10 / 10, fps10 % 10);
 			if (w2_cfg_prof) {   /* profile=1: where the time of this 2 s window went */
 				unsigned long ms = now - t_fps;
 				w2_log("prof: %d.%d fps, logic %lu ms/s, draw %lu ms/s, %lu cycles/s, drops %lu",
