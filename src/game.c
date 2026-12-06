@@ -309,6 +309,7 @@ static void check_end(void)
 /* ---------------------------------------------------------------- hooks */
 int game_init(void)
 {
+	g_quit_cycle = w2cfg_extra_int("quit_cycle", 0);   /* test mode, needed before any game starts */
 	const char *a;
 	apply_mode();
 	if (assets_init()) return -1;
@@ -397,9 +398,10 @@ void game_tick(void)
 			net_set_mapok_at(1, g_automap, "");
 			net_set_race(w2cfg_extra_int("autostart_race", -1) + 1);
 		}
-		if (net_take_start(&ns)) { menu_net_start(&ns); return; }
+		if (net_take_start(&ns)) { g_test_played = 1; menu_net_start(&ns); return; }
+		if (g_quit_cycle && net_state() == NET_LOBBY) g_test_played = 1;   /* test: in a network game now */
 		/* test mode (quit_cycle): our game is over - leave once nobody needs our relay any more */
-		if (g_quit_cycle && g_test_played && net_state() != NET_RELAY) { w2_log("quit: game over (test mode)"); game_quit(); return; }
+		if (g_quit_cycle && g_test_played && (net_state() == NET_OFF || net_state() == NET_FAILED)) { w2_log("quit: game over (test mode)"); game_quit(); return; }
 		menu_tick();
 		return;
 	}
