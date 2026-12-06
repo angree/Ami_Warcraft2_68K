@@ -595,11 +595,16 @@ static void host_try_send(void)
 		int r = (int)(t % RING), k, i, n = 0;
 		Turn *T = &g_turns[r];
 		uint8_t *b;
+		int live = 0;
 		for (k = 0; k < g_npl; k++) {
 			Pend *P = &g_pend[r * NET_MAX_PEERS + k];
 			if (g_kgone[k]) continue;
+			live++;
 			if (P->t != t || !P->got) return;
 		}
+		/* nobody left to wait for: one last turn carries the pending leaves, then stop (without this
+		 * the relay built empty turns forever once its last player had gone - a frozen host) */
+		if (!live && !g_nleave) return;
 		T->t = t; T->n = 0;
 		for (k = 0; k < g_npl; k++) {
 			Pend *P = &g_pend[r * NET_MAX_PEERS + k];

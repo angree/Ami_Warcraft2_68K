@@ -7,7 +7,7 @@ The engine is our own code in plain C, written from scratch for the Amiga (chunk
 no FPU needed). **No game data is included and none is needed from us: the game runs on the files of
 your own Warcraft II CD**, which you convert once on a PC with the extractor below.
 
-This is version 0.7.0: the human and orc campaigns of Tides of Darkness, custom games (skirmish)
+This is version 0.7.1: the human and orc campaigns of Tides of Darkness, custom games (skirmish)
 against computer opponents on the maps of the CD and network games between Amigas. See "What works" below. Data converted for 0.1.0 works unchanged.
 
 ## 1. Extract the data from your own CD (on a PC)
@@ -58,7 +58,7 @@ Requirements: 68020 or better (68040 / fast 68030 recommended), AGA, an RTG card
 Developed and tested with 2 MB chip + 64 MB fast RAM; the real minimum has not been measured yet.
 Your own maps (`.pud`) go into a drawer `maps` next to the program.
 
-## 3. What works in 0.7.0
+## 3. What works in 0.7.1
 
 - Both campaigns of Tides of Darkness (14 human and 14 orc missions) with the act screens, the
   briefings (text, voice, picture) and the movies of your CD, each mission's objectives as in the
@@ -78,6 +78,9 @@ Your own maps (`.pud`) go into a drawer `maps` next to the program.
 - "Amiga bar": the game keeps its full area under the screen's title bar (on RTG a slightly taller
   mode of the same width is used, e.g. 320x256; without one the bar is left out). "Show FPS" puts
   the frame rate into the bar when it is shown.
+
+New in 0.7.1: a host whose own game was over (defeated, or it left) froze when the last other player
+left - it kept building empty turns for nobody. Fixed; tested on all 28 built-in maps with 2-4 players.
 
 New in 0.7.0: **network game** over TCP/IP, 2 to 8 players, between any of our versions - AmigaOS
 3.x (68k), AROS, MorphOS (68k or native binary) - plus computer players. Main menu -> Multi Player
