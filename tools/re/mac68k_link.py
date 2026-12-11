@@ -29,7 +29,7 @@ CODE 1 does at run time.  Contains no bytes of the original program.
   * Jump table: below A5 (A5-0x3A40 .. A5), 8-byte entries; unloaded "A9F0 <u32 off> <u16 seg>",
               loaded "4EF9 <u32 abs>", abs = segment base (resource start, header included) + off.
 
-Output (to an out dir outside the repo): w2_image.bin (flat big-endian image at IMAGE_BASE),
+Output (to an out dir in local/, git-ignored): w2_image.bin (flat big-endian image at IMAGE_BASE),
 w2_symbols.txt ("ADDR name kind"), w2_layout.txt (memory map), w2_jumptable.txt,
 w2_traps.txt (pseudo-address -> A-line trap name, see ghidra/mac68020.slaspec).
 

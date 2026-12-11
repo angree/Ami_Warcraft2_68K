@@ -1,14 +1,14 @@
 # RE notes — Warcraft II Mac 1.23 (68k) as the behaviour specification
 
 Facts extracted from the player's own copy of the original Mac binary (resource fork `CODE`/`DATA`).
-Prose and tables only; decompiled output lives outside the repo in `D:\GITHUB\_AmiW2-poza-repo\re68k\`
+Prose and tables only; decompiled output lives in local/, git-ignored in `D:\GITHUB\Ami_Warcraft2\local\re68k\`
 and never enters the repository.
 
 ## 0. How to rebuild the analysis
 
 | step | command | output (outside repo) |
 |---|---|---|
-| 1. link image | `python tools/re/mac68k_link.py "hfs/Warcraft II.rsrc" D:\GITHUB\_AmiW2-poza-repo\re68k` (or the dir with `CODE_n.bin`/`DATA_0.bin`) | `w2_image.bin`, `w2_symbols.txt`, `w2_layout.txt`, `w2_jumptable.txt`, `w2_traps.txt` |
+| 1. link image | `python tools/re/mac68k_link.py "hfs/Warcraft II.rsrc" D:\GITHUB\Ami_Warcraft2\local\re68k` (or the dir with `CODE_n.bin`/`DATA_0.bin`) | `w2_image.bin`, `w2_symbols.txt`, `w2_layout.txt`, `w2_jumptable.txt`, `w2_traps.txt` |
 | 2. Ghidra language (once) | copy `tools/re/ghidra/mac68020.slaspec` + `mac68k.ldefs` into `<ghidra>\Ghidra\Processors\68000\data\languages\`, run `support\sleigh.bat <canonical path>\mac68020.slaspec` (path case must match the disk, e.g. `C:\Tools\...`) | `mac68020.sla` |
 | 3. analyse + decompile | `tools\re\ghidra\run_w2.bat import` (fresh project) or `run_w2.bat export` (re-export after editing `w2_names.txt`) | `proj\w2`, `w2_all.c` |
 

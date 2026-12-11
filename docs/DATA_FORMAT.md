@@ -382,4 +382,4 @@ War Music      id 2000 entries  49 bytes  23649782 crc 2ac2ca25
 War Movies     id 6000 entries  15 bytes  50740064 crc d948ae23
 ```
 
-Rendered verification images live only in `../_AmiW2-poza-repo/formats/` (outside the repo).
+Rendered verification images live only in `local/formats/` (in local/, git-ignored).

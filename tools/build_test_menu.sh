@@ -2,12 +2,12 @@
 # build_test_menu.sh - host (WSL/Linux gcc, ASan+UBSan) build and run of tools/test_menu.c (src/menu.c).
 # Usage: bash tools/build_test_menu.sh [game data dir] [scratch out dir]
 # Runs the test in hires and in lores; PNG shots of every screen go to the scratch dir, which must be
-# OUTSIDE the repository (they show copyrighted art). Also compiles src/menu.c with m68k-amigaos-gcc
+# in local/ (git-ignored, never published) (they show copyrighted art). Also compiles src/menu.c with m68k-amigaos-gcc
 # when it is installed. Exit code 0 = everything passed.
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-EXT=/mnt/d/GITHUB/_AmiW2-poza-repo
-[ -d "$EXT" ] || EXT="$(cd "$ROOT/.." && pwd)/_AmiW2-poza-repo"
+EXT=/mnt/d/GITHUB/Ami_Warcraft2/local
+[ -d "$EXT" ] || EXT="$ROOT/local"
 DATA="${1:-$EXT/gamedata/data}"
 OUT="$(realpath -m "${2:-$EXT/scratch/menu}")"
 case "$OUT" in "$ROOT"/*) echo "build_test_menu: refusing to write shots inside the repository" >&2; exit 2 ;; esac

@@ -2,7 +2,7 @@
  *
  * Uses the real unit.c / mapdraw.c / unitdraw.c / pud.c / assets.c. move.c does not exist yet, so a
  * simple tile-step mover is defined here (BFS, one tile per 16 cycles = the peasant MOVE animation
- * length). ui_message / snd_unit are logged. PNGs go to $ECON_OUT (outside the repository).
+ * length). ui_message / snd_unit are logged. PNGs go to $ECON_OUT (in local/, git-ignored).
  * Env: ECON_DATA = directory with "War Data" etc., ECON_OUT = output directory.
  */
 #include <stdio.h>
@@ -684,7 +684,7 @@ int main(void)
 	const char *d = getenv("ECON_DATA");
 	if (getenv("ECON_OUT")) g_out = getenv("ECON_OUT");
 	w2cfg_defaults(&w2_cfg);
-	snprintf(w2_cfg.data_dir, sizeof w2_cfg.data_dir, "%s", d ? d : "/mnt/d/GITHUB/_AmiW2-poza-repo/gamedata/data");
+	snprintf(w2_cfg.data_dir, sizeof w2_cfg.data_dir, "%s", d ? d : "/mnt/d/GITHUB/Ami_Warcraft2/local/gamedata/data");
 	setvbuf(stdout, NULL, _IONBF, 0);
 	if (assets_init()) { printf("assets_init failed (%s)\n", w2_cfg.data_dir); return 2; }
 	probe();

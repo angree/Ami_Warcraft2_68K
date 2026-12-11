@@ -4,7 +4,7 @@
 //  2. applies hand-made names from w2_names.txt ("ADDR name [comment...]") if present,
 //  3. decompiles every function into one file, each preceded by "// ==== <addr> <name> [seg+off]"
 //     and the strings / traps it references.
-// Output is a READING AID for the specification work and must stay OUTSIDE the repository.
+// Output is a READING AID for the specification work and must stay in local/ (git-ignored, never published).
 //@category W2
 import ghidra.app.script.GhidraScript;
 import ghidra.app.decompiler.*;

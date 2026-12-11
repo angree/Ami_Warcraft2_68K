@@ -9,7 +9,7 @@
  * and an audio continuity check (mean step across chunk borders vs. inside
  * chunks - a wrong predictor start would make the border step huge).
  *
- * Writes into <outdir> (which must be OUTSIDE the repository - original
+ * Writes into <outdir> (which must be in local/ (git-ignored, never published) - original
  * content never enters it):
  *   movNN_fFFFF.ppm   the middle frame of each of the first `ppm_movies`
  *                     movies (default 4), plus frames 0 and last of movie 0

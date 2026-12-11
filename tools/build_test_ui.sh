@@ -2,14 +2,14 @@
 # Host (WSL/Linux gcc, ASan/UBSan) build + run of the in-game UI test (tools/test_ui.c).
 # Usage: bash tools/build_test_ui.sh [data dir] [shot dir]
 # Links every src/*.c except the Amiga-only shell files; modules not written yet come from the weak
-# placeholders in src/w2_stubs.c. Shots (rendered from the original data) go OUTSIDE the repository.
+# placeholders in src/w2_stubs.c. Shots (rendered from the original data) go in local/ (git-ignored, never published).
 [ -z "${BASH_VERSION:-}" ] && exec bash "$0" "$@"
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-DATA=${1:-"$ROOT/../_AmiW2-poza-repo/gamedata/data"}
-OUT=${2:-"$ROOT/../_AmiW2-poza-repo/scratch/ui"}
-[ -d "$DATA" ] || DATA="/mnt/d/GITHUB/_AmiW2-poza-repo/gamedata/data"
-[ -d "$(dirname "$OUT")" ] || OUT="/mnt/d/GITHUB/_AmiW2-poza-repo/scratch/ui"
+DATA=${1:-"$ROOT/local/gamedata/data"}
+OUT=${2:-"$ROOT/local/scratch/ui"}
+[ -d "$DATA" ] || DATA="/mnt/d/GITHUB/Ami_Warcraft2/local/gamedata/data"
+[ -d "$(dirname "$OUT")" ] || OUT="/mnt/d/GITHUB/Ami_Warcraft2/local/scratch/ui"
 mkdir -p "$OUT"
 BIN="$ROOT/build/host/test_ui"
 OBJ="$ROOT/build/host/test_ui_obj"

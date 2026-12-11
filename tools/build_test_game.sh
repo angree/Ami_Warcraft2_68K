@@ -3,12 +3,12 @@
 # minimap). Links the host platform layer and every src/*.c except main_amiga.c / setup_amiga.c; modules
 # not written yet come from the weak stubs in src/w2_stubs.c.
 # Usage: bash tools/build_test_game.sh [data dir] [shot dir] [custom pud]
-# PNGs go OUTSIDE the repository (they show copyrighted art).
+# PNGs go in local/ (git-ignored, never published) (they show copyrighted art).
 set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-DATA="${1:-/mnt/d/GITHUB/_AmiW2-poza-repo/gamedata/data}"
-SHOTS="${2:-/mnt/d/GITHUB/_AmiW2-poza-repo/scratch/game}"
-PUD="${3:-/mnt/d/GITHUB/_AmiW2-poza-repo/gamedata/Islands.pud}"
+DATA="${1:-/mnt/d/GITHUB/Ami_Warcraft2/local/gamedata/data}"
+SHOTS="${2:-/mnt/d/GITHUB/Ami_Warcraft2/local/scratch/game}"
+PUD="${3:-/mnt/d/GITHUB/Ami_Warcraft2/local/gamedata/Islands.pud}"
 OUT="$ROOT/build/host/test_game"
 mkdir -p "$OUT" "$SHOTS"
 CFLAGS="-std=gnu99 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -Wall -DW2_HOST -I$ROOT/src -I$ROOT/native"

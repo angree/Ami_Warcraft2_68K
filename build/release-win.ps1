@@ -1,4 +1,4 @@
-# release-win.ps1 - the two release archives OUTSIDE the repo, on Windows WITHOUT WSL (counterpart of release.sh):
+# release-win.ps1 - the two release archives in local/ (git-ignored), on Windows WITHOUT WSL (counterpart of release.sh):
 #   powershell -ExecutionPolicy Bypass -File build\release-win.ps1 [-Out <dir>] [-ConverterFrom <old converter zip>]
 #     <out>\Warcraft2_68K-<ver>.lha            Amiga drawer: w2, w2setup, icons, README, LICENSE
 #                                               (+ w2_MorphOS and its icon with -MorphOS <folder holding
@@ -11,8 +11,8 @@ $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent $PSScriptRoot
 $ver = ((Select-String -Path (Join-Path $repo "src\version.h") -Pattern '^#define W2_VERSION "(.*)"').Matches[0].Groups[1].Value)
 if (-not $ver) { throw "no version in src/version.h" }
-if (-not $Out) { $Out = "D:\GITHUB\_AmiW2-poza-repo\dist\release-$ver" }
-$stage = "D:\GITHUB\_AmiW2-poza-repo\wrelease"
+if (-not $Out) { $Out = "D:\GITHUB\Ami_Warcraft2\local\dist\release-$ver" }
+$stage = "D:\GITHUB\Ami_Warcraft2\local\wrelease"
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Confirm:$false }
 if (Test-Path $Out) { Remove-Item $Out -Recurse -Confirm:$false }
 $D = Join-Path $stage "Warcraft2_68K"; $C = Join-Path $stage "conv\Warcraft2_68K-converter"
@@ -38,7 +38,7 @@ if ($MorphOS) {   # native MorphOS PPC binary (built on GitHub Actions, .github/
 }
 [IO.File]::WriteAllText((Join-Path $D "README.md"), ([IO.File]::ReadAllText((Join-Path $repo "README.md")) -replace "`r`n", "`n"))
 Copy-Item (Join-Path $repo "LICENSE") (Join-Path $D "LICENSE")
-& py -I -W ignore (Join-Path $repo "tools\mkicon_newicons.py") "D:\GITHUB\_AmiW2-poza-repo\wbuild\icons\w2.png" (Join-Path $stage "Warcraft2_68K.info") --drawer | Out-Null
+& py -I -W ignore (Join-Path $repo "tools\mkicon_newicons.py") "D:\GITHUB\Ami_Warcraft2\local\wbuild\icons\w2.png" (Join-Path $stage "Warcraft2_68K.info") --drawer | Out-Null
 if (-not (Test-Path (Join-Path $stage "Warcraft2_68K.info"))) { throw "drawer icon failed" }
 
 # 2. the PC converter (unchanged sources: reuse the files of the given earlier release)

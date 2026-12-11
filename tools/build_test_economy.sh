@@ -4,11 +4,11 @@
 # Links every src/*.c except the Amiga shell (main_amiga.c, setup_amiga.c) plus the host platform
 # layer; modules not written yet come from the weak src/w2_stubs.c. The test supplies its own
 # simple tile-step mover (move_toward*) while move.c does not exist.
-# PNGs (rendered from the original data) go to the scratch dir OUTSIDE the repository.
+# PNGs (rendered from the original data) go to the scratch dir in local/ (git-ignored, never published).
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-DATA=${1:-/mnt/d/GITHUB/_AmiW2-poza-repo/gamedata/data}
-OUT=${2:-/mnt/d/GITHUB/_AmiW2-poza-repo/scratch/economy}
+DATA=${1:-/mnt/d/GITHUB/Ami_Warcraft2/local/gamedata/data}
+OUT=${2:-/mnt/d/GITHUB/Ami_Warcraft2/local/scratch/economy}
 BIN="$ROOT/build/host/test_economy"
 mkdir -p "$BIN" "$OUT"
 CFLAGS="-std=gnu99 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -Wall -DW2_HOST -I$ROOT/src -I$ROOT/native"

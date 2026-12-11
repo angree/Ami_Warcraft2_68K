@@ -1,7 +1,7 @@
 # SPEC_MECHANICS — game rules of the original (Warcraft II Mac 1.23, 68k)
 
-Behaviour specification written from the decompiled Mac binary (outside the repo,
-`D:\GITHUB\_AmiW2-poza-repo\re68k\w2_all.c`). Prose and constant tables only; addresses are image
+Behaviour specification written from the decompiled Mac binary (in local/, git-ignored,
+`D:\GITHUB\Ami_Warcraft2\local\re68k\w2_all.c`). Prose and constant tables only; addresses are image
 addresses as in `docs/RE_NOTES.md` (image base 0x00100000, A5 = 0x00210000, globals written
 `A5+xxxx`). This file **extends** RE_NOTES: the main loop, cycle timing per speed, RNG, damage
 formula, splash, pathfinding and animation interpreter are documented there and only referenced here.

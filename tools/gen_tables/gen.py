@@ -16,7 +16,7 @@ def cstr(s):
 
 # ------------------------------------------------------------------ wartool.h entries
 WT = []   # (type, version, path, arg1, arg2)
-txt = open(r'D:/GITHUB/_AmiW2-poza-repo/wargus/wartool.h', encoding='latin1').read()
+txt = open(r'D:/GITHUB/Ami_Warcraft2/local/wargus/wartool.h', encoding='latin1').read()
 body = txt[txt.index('static Control Todo[]'):]
 joined = re.sub(r'\n(?=\s*\d)', ' ', body)  # join wrapped entries "...path",\n2, 121 _2},
 for m in re.finditer(r'^\{([A-Z]),(\d+),"([^"]*)",\s*(\d+)(?:,\s*(\d+))?', joined, re.M):

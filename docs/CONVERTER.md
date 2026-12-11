@@ -85,7 +85,7 @@ k-means weighted by the picture; 0 black, 17/18/19 = 40/152/240 grey for the poi
 - `sh build/build-w2conv.sh` in WSL/Linux: `build/host/w2conv` and, with `x86_64-w64-mingw32-gcc`,
   the static `build/host/w2conv.exe`.
 - `sh build/package-w2conv.sh [dir]` builds and writes the release folder (default
-  `D:\GITHUB\_AmiW2-poza-repo\dist\w2conv\`, outside the repo): `w2conv.exe`, `extract.bat`,
+  `D:\GITHUB\Ami_Warcraft2\local\dist\w2conv\`, in local/, git-ignored): `w2conv.exe`, `extract.bat`,
   `README.txt` (from `tools/w2conv/`, CRLF). It contains no game data.
 
 ## Verified (2026-11-13, EHB packs)

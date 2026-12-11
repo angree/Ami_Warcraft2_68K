@@ -1,11 +1,11 @@
 #!/bin/sh
 # Host (WSL/Linux gcc) build + run of the archive/gfx reader test.
 # Usage: sh tools/build_test_war.sh [data dir] [scratch out dir]
-# Outputs (PPMs) go to the scratch dir OUTSIDE the repository (copyrighted data).
+# Outputs (PPMs) go to the scratch dir in local/ (git-ignored, never published) (copyrighted data).
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 DATA=${1:-"$ROOT/hfs/Data"}
-OUT=${2:-"$ROOT/../_AmiW2-poza-repo/formats"}
+OUT=${2:-"$ROOT/local/formats"}
 BIN="$ROOT/build/host"
 mkdir -p "$BIN" "$OUT"
 gcc -std=gnu99 -O2 -Wall -Wextra -Wno-unused-parameter -fno-strict-aliasing \

@@ -1,7 +1,7 @@
 import sys, json, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'pylib'))
 from lupa import LuaRuntime
-WROOT = r'D:/GITHUB/_AmiW2-poza-repo/wargus'
+WROOT = r'D:/GITHUB/Ami_Warcraft2/local/wargus'
 def tojson(L, v, depth=0):
     t = L.eval('type')(v)
     if t == 'table':

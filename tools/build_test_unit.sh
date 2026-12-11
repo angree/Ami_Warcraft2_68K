@@ -2,12 +2,12 @@
 # Host build + run of the unit module test (tools/test_unit.c): ASan/UBSan, -Wall.
 # Usage: bash tools/build_test_unit.sh [--m68k]
 #   --m68k  also compile src/unit.c and src/unitdraw.c with the Amiga cross compiler (warning check)
-# Env: W2_DATA (game data dir), W2_PUDDIR (extra PUDs), W2_SHOTDIR (PNG output, outside the repo)
+# Env: W2_DATA (game data dir), W2_PUDDIR (extra PUDs), W2_SHOTDIR (PNG output, in local/, git-ignored)
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/build/host"
 mkdir -p "$OUT"
-export W2_SHOTDIR="${W2_SHOTDIR:-/mnt/d/GITHUB/_AmiW2-poza-repo/scratch/unit}"
+export W2_SHOTDIR="${W2_SHOTDIR:-/mnt/d/GITHUB/Ami_Warcraft2/local/scratch/unit}"
 mkdir -p "$W2_SHOTDIR"
 SRC="unit unitdraw assets war w2gfx_decode pud rng w2_tables w2cfg font35 w2_stubs"
 FILES="$ROOT/tools/test_unit.c"

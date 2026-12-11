@@ -1,11 +1,11 @@
 #!/bin/sh
 # build-host-win.sh - the host test build on Windows WITHOUT WSL: mingw-w64 gcc from w64devkit
-# (D:\GITHUB\_AmiW2-poza-repo\w64devkit). Same sources as build-host.sh, no sanitizers (mingw has none),
+# (D:\GITHUB\Ami_Warcraft2\local\w64devkit). Same sources as build-host.sh, no sanitizers (mingw has none),
 # Winsock for the network layer. Run from Git Bash:  sh build/build-host-win.sh
-# Output: D:/GITHUB/_AmiW2-poza-repo/hostwin/w2.exe
+# Output: D:/GITHUB/Ami_Warcraft2/local/hostwin/w2.exe
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-OUT="${W2_HOST_OUT:-/d/GITHUB/_AmiW2-poza-repo/hostwin}"
-export PATH="/d/GITHUB/_AmiW2-poza-repo/w64devkit/bin:$PATH"
+OUT="${W2_HOST_OUT:-/d/GITHUB/Ami_Warcraft2/local/hostwin}"
+export PATH="/d/GITHUB/Ami_Warcraft2/local/w64devkit/bin:$PATH"
 mkdir -p "$OUT/obj"; rm -f "$OUT"/obj/*.o
 CF="-std=gnu99 -O1 -g -Wall ${W2_HOST_CF:-} -DW2_HOST -DW2_HAVE_GAME -include $ROOT/native/host_compat.h -I$ROOT/src -I$ROOT/native"
 FAIL=0

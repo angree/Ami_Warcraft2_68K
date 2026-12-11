@@ -1,5 +1,5 @@
 /* test_menu.c - host test of src/menu.c: drives every menu screen with synthetic events and writes
- * a PNG of each screen (host_shot -> $W2_SHOTDIR, which must be OUTSIDE the repository).
+ * a PNG of each screen (host_shot -> $W2_SHOTDIR, which must be in local/ (git-ignored, never published)).
  *
  * Environment: W2_DATA (game data dir, "War Data" etc.), W2_RES (hires | lores), W2_PROGDIR,
  * W2_SHOTDIR (see docs/HOST_TEST.md). Built by tools/build_test_menu.sh. Exit code 0 = all checks ok.

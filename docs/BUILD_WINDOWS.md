@@ -9,9 +9,9 @@ Short version of a full release:
 ```
 powershell -ExecutionPolicy Bypass -File D:\GITHUB\Ami_Warcraft2\build\build-win.ps1
 git push                                   (GitHub Actions builds w2_MorphOS - section 5)
-gh run download <id> -R angree/Ami_Warcraft2_68K -n w2-morphos-ppc -D D:\GITHUB\_AmiW2-poza-repo\mos
-py -I D:\GITHUB\Ami_Warcraft2\tools\icons\make_mos_icon.py D:\GITHUB\_AmiW2-poza-repo\wbuild\icons\w2.png D:\GITHUB\_AmiW2-poza-repo\mos\w2_MorphOS.info
-powershell -ExecutionPolicy Bypass -File D:\GITHUB\Ami_Warcraft2\build\release-win.ps1 -MorphOS D:\GITHUB\_AmiW2-poza-repo\mos -ConverterFrom <previous ...-converter.zip>
+gh run download <id> -R angree/Ami_Warcraft2_68K -n w2-morphos-ppc -D D:\GITHUB\Ami_Warcraft2\local\mos
+py -I D:\GITHUB\Ami_Warcraft2\tools\icons\make_mos_icon.py D:\GITHUB\Ami_Warcraft2\local\wbuild\icons\w2.png D:\GITHUB\Ami_Warcraft2\local\mos\w2_MorphOS.info
+powershell -ExecutionPolicy Bypass -File D:\GITHUB\Ami_Warcraft2\build\release-win.ps1 -MorphOS D:\GITHUB\Ami_Warcraft2\local\mos -ConverterFrom <previous ...-converter.zip>
 gh release create v<version> ...           (section 3)
 ```
 
@@ -23,7 +23,7 @@ gh release create v<version> ...           (section 3)
 | Python 3 (`py` launcher) with Pillow | Windows install | Workbench icons (`tools/icons/draw_icons.py`, `tools/mkicon_newicons.py`), release gate (`build/release-gate.py`) |
 | PowerShell 5.1 | part of Windows | the build scripts |
 | `gh` (GitHub CLI), logged in | Windows install | publishing a release |
-| WinUAE runtime of this project | `D:\GITHUB\_AmiW2-poza-repo\emu` (`uae\winuae-w2.exe`, configs, boot disks, `work*` folders) | tests in the emulator |
+| WinUAE runtime of this project | `D:\GITHUB\Ami_Warcraft2\local\emu` (`uae\winuae-w2.exe`, configs, boot disks, `work*` folders) | tests in the emulator |
 
 It is the same compiler (gcc 6.5.0b, libnix) and the same flags as the WSL build in `build/build.sh`:
 `-mcpu=68020 -msoft-float -noixemul -O1 -fomit-frame-pointer -fbbb=abcfhlmnprsz0 -std=gnu99`, never
@@ -36,8 +36,8 @@ refuses a link that pulls in `libm881` and FPU mnemonics in the `.s` files.
 powershell -ExecutionPolicy Bypass -File D:\GITHUB\Ami_Warcraft2\build\build-win.ps1
 ```
 
-- Objects and binaries go to `D:\GITHUB\_AmiW2-poza-repo\wbuild` (outside the repository).
-- Deployed to the emulator folders `D:\GITHUB\_AmiW2-poza-repo\emu\work` (test guest), `work-aros` and `work-play`
+- Objects and binaries go to `D:\GITHUB\Ami_Warcraft2\local\wbuild` (in local/, git-ignored).
+- Deployed to the emulator folders `D:\GITHUB\Ami_Warcraft2\local\emu\work` (test guest), `work-aros` and `work-play`
   (your play guest) with fresh icons and the `run` start script (LF line ends).
 - Options: `-NoDeploy` (build only), `-Deploy <dir>`, `-DeployAros none`, `-DeployPlay none`,
   `-Strict` (warnings are errors), `-Toolchain <dir>` (another amiga-gcc folder).
@@ -46,10 +46,10 @@ powershell -ExecutionPolicy Bypass -File D:\GITHUB\Ami_Warcraft2\build\build-win
 ## 3. Release packages
 
 ```
-powershell -ExecutionPolicy Bypass -File D:\GITHUB\Ami_Warcraft2\build\release-win.ps1 -MorphOS D:\GITHUB\_AmiW2-poza-repo\mos -ConverterFrom D:\GITHUB\_AmiW2-poza-repo\dist\release-0.6.3\Warcraft2_68K-0.6.3-converter.zip
+powershell -ExecutionPolicy Bypass -File D:\GITHUB\Ami_Warcraft2\build\release-win.ps1 -MorphOS D:\GITHUB\Ami_Warcraft2\local\mos -ConverterFrom D:\GITHUB\Ami_Warcraft2\local\dist\release-0.6.3\Warcraft2_68K-0.6.3-converter.zip
 ```
 
-- Takes the version from `src\version.h` and writes `D:\GITHUB\_AmiW2-poza-repo\dist\release-<version>\`:
+- Takes the version from `src\version.h` and writes `D:\GITHUB\Ami_Warcraft2\local\dist\release-<version>\`:
   `Warcraft2_68K-<version>.lha` (the Amiga drawer: `w2`, `w2setup`, `w2_MorphOS`, icons, README, LICENSE,
   drawer icon) and `Warcraft2_68K-<version>-converter.zip`.
 - `-MorphOS <folder>` adds `w2_MorphOS` and `w2_MorphOS.info` from that folder (the GitHub Actions build of the
@@ -67,7 +67,7 @@ powershell -ExecutionPolicy Bypass -File D:\GITHUB\Ami_Warcraft2\build\release-w
 Publishing (after a commit and `git push`):
 
 ```
-gh release create v<version> -R angree/Ami_Warcraft2_68K --target main --title "Warcraft II 68K <version>" --notes-file <notes.md> D:\GITHUB\_AmiW2-poza-repo\dist\release-<version>\Warcraft2_68K-<version>.lha D:\GITHUB\_AmiW2-poza-repo\dist\release-<version>\Warcraft2_68K-<version>-converter.zip
+gh release create v<version> -R angree/Ami_Warcraft2_68K --target main --title "Warcraft II 68K <version>" --notes-file <notes.md> D:\GITHUB\Ami_Warcraft2\local\dist\release-<version>\Warcraft2_68K-<version>.lha D:\GITHUB\Ami_Warcraft2\local\dist\release-<version>\Warcraft2_68K-<version>-converter.zip
 ```
 
 ## 4. Tests in the emulator
@@ -97,8 +97,8 @@ powershell -ExecutionPolicy Bypass -File D:\GITHUB\Ami_Warcraft2\winuae\harness\
 
 Without WSL there is no host build with sanitizers, but a test program can be compiled for the Amiga
 together with the game's objects and run in the guest. Example (the oil platform test of 0.6.2):
-`D:\GITHUB\_AmiW2-poza-repo\scratch\plat\build_amiga_test.ps1` with
-`D:\GITHUB\_AmiW2-poza-repo\scratch\plat\test_platform_amiga.c`. Rules:
+`D:\GITHUB\Ami_Warcraft2\local\scratch\plat\build_amiga_test.ps1` with
+`D:\GITHUB\Ami_Warcraft2\local\scratch\plat\test_platform_amiga.c`. Rules:
 
 - the test's entry point is `int w2_main(void)` — `native/amiga_stack.c` owns `main` and switches to a
   2 MB stack before calling it;
@@ -111,7 +111,7 @@ together with the game's objects and run in the guest. Example (the oil platform
 
 No `ppc-morphos-gcc` runs natively on Windows (the MorphOS cross toolchain, metaneutrons/morphos-cross with
 GCC 15 and MorphOS SDK 3.20, is published for Linux and macOS only - see the research report
-`D:\GITHUB\_AmiW2-poza-repo\reports\Kompilacja PPC bez WSL.md`). The PPC binary is therefore built on a GitHub
+`D:\GITHUB\Ami_Warcraft2\local\reports\Kompilacja PPC bez WSL.md`). The PPC binary is therefore built on a GitHub
 Linux runner; nothing is installed on this PC except `gh`.
 
 - Workflow: `.github/workflows/morphos.yml` (runs on every push that touches `src/`, `native/`, the build script
@@ -122,7 +122,7 @@ Linux runner; nothing is installed on this PC except `gh`.
   ```
   gh run list -R angree/Ami_Warcraft2_68K --limit 3
   gh run watch <id> -R angree/Ami_Warcraft2_68K --exit-status
-  gh run download <id> -R angree/Ami_Warcraft2_68K -n w2-morphos-ppc -D D:\GITHUB\_AmiW2-poza-repo\mos
+  gh run download <id> -R angree/Ami_Warcraft2_68K -n w2-morphos-ppc -D D:\GITHUB\Ami_Warcraft2\local\mos
   ```
 - Flags (from the instructions `45-MorphOS-natywny-PPC-2D.md`): `-O2 -fno-strict-aliasing -fwrapv -fsigned-char
   -noixemul`. `-fsigned-char` is mandatory (char is unsigned on PPC, the simulation depends on signed char).
@@ -139,7 +139,7 @@ MorphOS 3.20 and its boot image are read (read-only) from `E:\morphos_emu`. Neve
 script stops only its own instance (its pid file and port).
 
 ```
-copy D:\GITHUB\_AmiW2-poza-repo\mos\w2_MorphOS E:\morphos_w2\xfer\w2\w2_MorphOS
+copy D:\GITHUB\Ami_Warcraft2\local\mos\w2_MorphOS E:\morphos_w2\xfer\w2\w2_MorphOS
 powershell -ExecutionPolicy Bypass -File E:\morphos_w2\w2-test.ps1 -MaxMin 15
 ```
 
@@ -161,11 +161,11 @@ powershell -ExecutionPolicy Bypass -File E:\morphos_w2\w2-test.ps1 -MaxMin 15
 
 ## 7. Where the emulator lives
 
-The WinUAE runtime is in `D:\GITHUB\_AmiW2-poza-repo\emu` (local disk, outside the repository). It used to be in
+The WinUAE runtime is in `D:\GITHUB\Ami_Warcraft2\local\emu` (local disk, in local/, git-ignored). It used to be in
 `C:\temp\amiga_w2`, but `C:\temp` is disposable: the disk cleanup tool `diskguard` moved it to the NAS
 (`I:\temp_from_c\auto\amiga_w2`) twice when drive C: ran low (2026-11-23, 2026-11-25). Never keep anything that
 must last under `C:\temp`. If the runtime is ever missing, the NAS copy can be copied back:
 
 ```
-robocopy I:\temp_from_c\auto\amiga_w2 D:\GITHUB\_AmiW2-poza-repo\emu /E /COPY:DAT /R:1 /W:1
+robocopy I:\temp_from_c\auto\amiga_w2 D:\GITHUB\Ami_Warcraft2\local\emu /E /COPY:DAT /R:1 /W:1
 ```

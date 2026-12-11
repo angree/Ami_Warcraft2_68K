@@ -2,12 +2,12 @@
 # Host build + run of tools/test_snd.c (src/snd.c on the host audio backend, ASan/UBSan).
 # Usage (WSL): bash tools/build_test_snd.sh [data dir] [scratch out dir]
 #   data dir     a w2conv output "data" folder (archives + music/), default gamedata/conv/data
-#   scratch dir  where audio.wav goes (outside the repository: it holds original game audio)
+#   scratch dir  where audio.wav goes (in local/, git-ignored: it holds original game audio)
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 DATA=${1:-"$ROOT/../../gamedata/conv/data"}
-[ -d "$DATA" ] || DATA="/mnt/d/GITHUB/_AmiW2-poza-repo/gamedata/conv/data"
-OUT=${2:-"/mnt/d/GITHUB/_AmiW2-poza-repo/scratch/snd"}
+[ -d "$DATA" ] || DATA="/mnt/d/GITHUB/Ami_Warcraft2/local/gamedata/conv/data"
+OUT=${2:-"/mnt/d/GITHUB/Ami_Warcraft2/local/scratch/snd"}
 BIN="$ROOT/build/host"
 mkdir -p "$BIN" "$OUT"
 CF="-std=gnu99 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -Wall -DW2_HOST -I$ROOT/src -I$ROOT/native"

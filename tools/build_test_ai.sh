@@ -1,12 +1,12 @@
 #!/bin/sh
 # Host (WSL/Linux gcc, ASan+UBSan) build + run of the AI test, then an m68k compile check of ai.c.
 # Usage: sh tools/build_test_ai.sh [data dir] [scratch out dir]
-# The decision log goes to the scratch dir OUTSIDE the repository.
+# The decision log goes to the scratch dir in local/ (git-ignored, never published).
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-DATA=${1:-"$ROOT/../_AmiW2-poza-repo/gamedata/data"}
-[ -d "$DATA" ] || DATA="/mnt/d/GITHUB/_AmiW2-poza-repo/gamedata/data"
-OUT=${2:-"/mnt/d/GITHUB/_AmiW2-poza-repo/scratch/ai"}
+DATA=${1:-"$ROOT/local/gamedata/data"}
+[ -d "$DATA" ] || DATA="/mnt/d/GITHUB/Ami_Warcraft2/local/gamedata/data"
+OUT=${2:-"/mnt/d/GITHUB/Ami_Warcraft2/local/scratch/ai"}
 BIN="$ROOT/build/host"
 mkdir -p "$BIN" "$OUT"
 API=""

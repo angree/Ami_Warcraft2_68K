@@ -98,7 +98,7 @@ int main(void)
 	unsigned long t0, music_from, music_to;
 
 	w2cfg_defaults(&w2_cfg);
-	snprintf(w2_cfg.data_dir, sizeof w2_cfg.data_dir, "%s", data ? data : "/mnt/d/GITHUB/_AmiW2-poza-repo/gamedata/conv/data");
+	snprintf(w2_cfg.data_dir, sizeof w2_cfg.data_dir, "%s", data ? data : "/mnt/d/GITHUB/Ami_Warcraft2/local/gamedata/conv/data");
 	w2_cfg.music = 1; w2_cfg.sfx_volume = 80; w2_cfg.music_volume = 70;
 	if (!AmigaAudio_Open()) { printf("FAIL: audio open\n"); return 1; }   /* the shell does this */
 	if (assets_init()) { printf("FAIL: assets_init (%s)\n", w2_cfg.data_dir); return 1; }

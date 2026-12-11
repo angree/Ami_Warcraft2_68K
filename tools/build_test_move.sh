@@ -1,14 +1,14 @@
 #!/bin/bash
 # build_test_move.sh - host (WSL/Linux gcc, ASan+UBSan) build + run of the movement/pathfinding test.
 # Usage: bash tools/build_test_move.sh [--no-run]
-# Env:   W2_DATA    game data dir with "War Data" etc. (default /mnt/d/GITHUB/_AmiW2-poza-repo/gamedata/data)
-#        W2_SHOTDIR where the PNG shots go - OUTSIDE the repository (default .../_AmiW2-poza-repo/scratch/move)
+# Env:   W2_DATA    game data dir with "War Data" etc. (default /mnt/d/GITHUB/Ami_Warcraft2/local/gamedata/data)
+#        W2_SHOTDIR where the PNG shots go - in local/ (git-ignored, never published) (default local/scratch/move)
 # Also compiles src/path.c + src/move.c with the Amiga cross compiler when it is installed (warnings = failure).
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT="$ROOT/build/host"
 mkdir -p "$OUT"
-export W2_SHOTDIR="${W2_SHOTDIR:-/mnt/d/GITHUB/_AmiW2-poza-repo/scratch/move}"
+export W2_SHOTDIR="${W2_SHOTDIR:-/mnt/d/GITHUB/Ami_Warcraft2/local/scratch/move}"
 mkdir -p "$W2_SHOTDIR"
 SRC="w2_stubs w2_tables assets font35 pud war w2gfx_decode rng w2cfg unit path move"
 FILES=""

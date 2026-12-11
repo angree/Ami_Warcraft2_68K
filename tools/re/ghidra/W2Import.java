@@ -1,6 +1,6 @@
 // W2Import.java - Ghidra headless PRE-script for the Warcraft II Mac 68k image built by
 // tools/re/mac68k_link.py.  Argument 1: directory holding w2_layout.txt / w2_symbols.txt /
-// w2_traps.txt (outside the repository).  Creates the low-memory and A-line trap pseudo blocks,
+// w2_traps.txt (in local/, git-ignored).  Creates the low-memory and A-line trap pseudo blocks,
 // sets A5 for the whole image, applies segment / jump-table / function labels.
 // Language: 68000:BE:32:MacTraps (tools/re/ghidra/mac68020.slaspec).
 //@category W2

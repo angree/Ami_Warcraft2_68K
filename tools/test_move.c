@@ -9,7 +9,7 @@
  * Scenarios: long cross-map walk, 9 units through a 1-tile gap, 40-unit random stress, ships on a
  * water map, flyers, unreachable goals, follow, head-on in a corridor.
  * PNG shots (terrain from assets_megatile + trails + units) go to the scratch dir given as argv-free
- * env W2_SHOTDIR (default ../_AmiW2-poza-repo/scratch/move) - copyrighted art never enters the repo.
+ * env W2_SHOTDIR (default local/scratch/move) - copyrighted art never enters the repo.
  * Exit code 0 = all checks passed.
  */
 #include <stdio.h>
@@ -735,8 +735,8 @@ int main(void)
 	const char *dd = getenv("W2_DATA"), *sd = getenv("W2_SHOTDIR");
 	crc_init();
 	w2cfg_defaults(&w2_cfg);
-	snprintf(w2_cfg.data_dir, sizeof w2_cfg.data_dir, "%s", dd ? dd : "/mnt/d/GITHUB/_AmiW2-poza-repo/gamedata/data");
-	snprintf(g_shotdir, sizeof g_shotdir, "%s", sd ? sd : "/mnt/d/GITHUB/_AmiW2-poza-repo/scratch/move");
+	snprintf(w2_cfg.data_dir, sizeof w2_cfg.data_dir, "%s", dd ? dd : "/mnt/d/GITHUB/Ami_Warcraft2/local/gamedata/data");
+	snprintf(g_shotdir, sizeof g_shotdir, "%s", sd ? sd : "/mnt/d/GITHUB/Ami_Warcraft2/local/scratch/move");
 	if (assets_init()) { printf("assets_init failed (data in %s)\n", w2_cfg.data_dir); return 2; }
 	scen_cross();
 	scen_gap();

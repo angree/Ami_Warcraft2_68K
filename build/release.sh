@@ -1,5 +1,5 @@
 #!/bin/sh
-# release.sh - builds the two release archives OUTSIDE the repo (run through build/w.sh in WSL):
+# release.sh - builds the two release archives in local/ (git-ignored) (run through build/w.sh in WSL):
 #   wsl -d Ubuntu-22.04 sh /mnt/d/GITHUB/Ami_Warcraft2/build/w.sh build/release.sh [outdir]
 #     <out>/Warcraft2_68K-<ver>.lha            Amiga drawer: w2, w2setup, icons, README, LICENSE
 #     <out>/Warcraft2_68K-<ver>-converter.zip  PC data extractor: w2conv.exe, w2conv-linux, extract.bat, README.txt
@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 REPO=$(pwd)
 VER=$(sed -n 's/^#define W2_VERSION "\(.*\)"/\1/p' src/version.h)
 [ -n "$VER" ] || { echo "release: no version in src/version.h"; exit 1; }
-OUT="${1:-/mnt/d/GITHUB/_AmiW2-poza-repo/dist/release-$VER}"
+OUT="${1:-/mnt/d/GITHUB/Ami_Warcraft2/local/dist/release-$VER}"
 STAGE=$HOME/w2-release
 rm -rf "$STAGE" "$OUT"
 mkdir -p "$STAGE/build" "$STAGE/Warcraft2_68K" "$STAGE/conv/Warcraft2_68K-converter" "$OUT"

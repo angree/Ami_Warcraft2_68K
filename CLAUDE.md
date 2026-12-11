@@ -11,9 +11,9 @@ user's earlier ports: AmiSC (`I:\GITHUB\Amiga_OpenBW`, StarCraft — methods: lo
 platform layer `native/`, GadTools configurator, one binary for AmigaOS/AROS/MorphOS).
 
 - Behaviour spec: the original **Mac 68k binary** (Warcraft II Mac 1.23), decompiled in Ghidra
-  (outside the repo, `D:\GITHUB\_AmiW2-poza-repo\re68k`) — **decompiled code never enters the repo**.
+  (in local/, git-ignored, `D:\GITHUB\Ami_Warcraft2\local\re68k`) — **decompiled code never enters the repo**.
   Facts in `docs/RE_NOTES.md`.
-- Secondary reference: Wargus/Stratagus (GPLv2) in `D:\GITHUB\_AmiW2-poza-repo\` — read as
+- Secondary reference: Wargus/Stratagus (GPLv2) in `D:\GITHUB\Ami_Warcraft2\local\` — read as
   documentation of game facts and file formats, never copy code.
 - Player data: the player's own Mac CD files (`War Data`, `War Resources`, ...) or PC `.WAR` files
   (same archive format). **No original file and nothing derived from one is ever committed or
@@ -36,7 +36,7 @@ Amiga code: bebbo gcc 6.5.0b in WSL, `-mcpu=68020 -msoft-float`, never `-m68040`
 never strip, never `sprintf`, no floats, `-fbbb` without `i`/`e`, `Stack 2000000`, `PROGDIR:` only,
 Amiga headers only in `native/*.c`, own log with fflush, check libm881 in the link trace.
 Emulator safety: `90-testowanie-emulatory.md` (never kill by name, never `-Force`, never host input,
-never touch other projects' instances; runtime of this project only in `D:\GITHUB\_AmiW2-poza-repo\emu`).
+never touch other projects' instances; runtime of this project only in `D:\GITHUB\Ami_Warcraft2\local\emu`).
 WSL commands go into script FILES (no heredoc code generation through Git Bash).
 
 ## Layout
@@ -47,7 +47,7 @@ src/      the game (one module per file; shared contract in src/w2.h)
 build/    build.sh (Amiga), build-host.sh (host, ASan), w.sh
 tools/    our own tools (w2data.py reader, extractors, re/ scripts)
 docs/     DATA_FORMAT, ENTRY_MAP, SPEC_RULES, RE_NOTES, AMISC_METHODS, BUILD, HOST_TEST
-winuae/   configs + harness (runtime in D:\GITHUB\_AmiW2-poza-repo\emu)
+winuae/   configs + harness (runtime in D:\GITHUB\Ami_Warcraft2\local\emu)
 ```
 
 ## Team rules (parallel agents)

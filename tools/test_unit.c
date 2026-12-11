@@ -1,8 +1,8 @@
 /* test_unit.c - host test of src/unit.c + src/unitdraw.c (unit life cycle, animation, drawing).
  *
- * Env: W2_DATA    directory with "War Data" etc. (default: the gamedata dir outside the repo)
+ * Env: W2_DATA    directory with "War Data" etc. (default: the gamedata dir in local/, git-ignored)
  *      W2_PUDDIR  directory with extra *.pud maps
- *      W2_SHOTDIR where PNGs go (OUTSIDE the repository: they contain copyrighted art)
+ *      W2_SHOTDIR where PNGs go (in local/ (git-ignored, never published): they contain copyrighted art)
  * Writes PNG sheets (every unit type x 8 directions x player colours, animation strips, buildings
  * and construction stages, life cycle death -> corpse -> decay, fog, lores) for summer/winter/wasteland
  * maps, and checks occupancy, counts, queries, animation timing. Exit code = number of failures.
@@ -33,7 +33,7 @@ void snd_play(int id, int px, int py) { (void)id; (void)px; (void)py; g_sounds++
 static int g_fail, g_checks;
 #define CHECK(c, ...) do { g_checks++; if (!(c)) { g_fail++; printf("FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
 
-static const char *g_shot = "/mnt/d/GITHUB/_AmiW2-poza-repo/scratch/unit";
+static const char *g_shot = "/mnt/d/GITHUB/Ami_Warcraft2/local/scratch/unit";
 
 /* ---------------------------------------------------------------- PNG (indexed, stored deflate) */
 static unsigned long g_crctab[256];
@@ -453,8 +453,8 @@ int main(void)
 	static const char *const era_name[3] = { "summer", "winter", "wasteland" };
 	static const char *const puds[] = { "Alamo.pud", "Channel.pud", "Death.pud", "Dragon.pud", "Icebrdge.pud", "Islands.pud", "Land_Sea.pud", "Mutton.pud" };
 	char path[512]; int e, i, s, found[3] = { -1, -1, -1 }; const char *found_file[3] = { 0, 0, 0 };
-	if (!data) data = "/mnt/d/GITHUB/_AmiW2-poza-repo/gamedata/data";
-	if (!pd) pd = "/mnt/d/GITHUB/_AmiW2-poza-repo/gamedata";
+	if (!data) data = "/mnt/d/GITHUB/Ami_Warcraft2/local/gamedata/data";
+	if (!pd) pd = "/mnt/d/GITHUB/Ami_Warcraft2/local/gamedata";
 	if (sd) g_shot = sd;
 	w2cfg_defaults(&w2_cfg);
 	snprintf(w2_cfg.data_dir, sizeof w2_cfg.data_dir, "%s", data);

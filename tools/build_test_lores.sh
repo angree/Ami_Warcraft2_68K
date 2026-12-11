@@ -3,11 +3,11 @@
 # Usage: bash tools/build_test_lores.sh [data dir] [shot dir] [--fast]
 #   default: ASan/UBSan build. --fast: -O2 without sanitizers (for build-time measurements).
 # The packs are written to build/host/test_lores/packs (deleted first, so every run measures a full build).
-# PNGs go OUTSIDE the repository (they show copyrighted art).
+# PNGs go in local/ (git-ignored, never published) (they show copyrighted art).
 set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-DATA="${1:-/mnt/d/GITHUB/_AmiW2-poza-repo/gamedata/data}"
-SHOTS="${2:-/mnt/d/GITHUB/_AmiW2-poza-repo/scratch/lores}"
+DATA="${1:-/mnt/d/GITHUB/Ami_Warcraft2/local/gamedata/data}"
+SHOTS="${2:-/mnt/d/GITHUB/Ami_Warcraft2/local/scratch/lores}"
 MODE="${3:-asan}"
 OUT="$ROOT/build/host/test_lores"
 mkdir -p "$OUT" "$SHOTS"

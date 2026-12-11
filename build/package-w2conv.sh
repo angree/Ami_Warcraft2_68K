@@ -1,12 +1,12 @@
 #!/bin/sh
-# Makes the Windows release folder of the data extractor OUTSIDE the repo:
+# Makes the Windows release folder of the data extractor in local/ (git-ignored):
 #   <dist>/w2conv.exe, extract.bat, README.txt  (text files with CRLF line ends)
 # Run inside WSL:  sh build/package-w2conv.sh [dist-dir]
-# default dist-dir: /mnt/d/GITHUB/_AmiW2-poza-repo/dist/w2conv
+# default dist-dir: /mnt/d/GITHUB/Ami_Warcraft2/local/dist/w2conv
 # Builds w2conv first (build/build-w2conv.sh). Contains no game data.
 set -e
 cd "$(dirname "$0")/.."
-DIST="${1:-/mnt/d/GITHUB/_AmiW2-poza-repo/dist/w2conv}"
+DIST="${1:-/mnt/d/GITHUB/Ami_Warcraft2/local/dist/w2conv}"
 sh build/build-w2conv.sh
 [ -f build/host/w2conv.exe ] || { echo "package-w2conv: no w2conv.exe (mingw missing?)" >&2; exit 1; }
 mkdir -p "$DIST"

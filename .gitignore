@@ -29,3 +29,7 @@ __pycache__/
 *.tar.gz
 *.tar
 
+
+# everything local of this project that must never be published (game data from the CD, decompiled
+# Mac code, emulator runtime, toolchains, test runs): see local/README.txt
+/local/

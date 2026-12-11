@@ -2,12 +2,12 @@
 # Host (WSL/Linux gcc, ASan+UBSan) build + run of the combat/missile module test, plus a warning check
 # of src/combat.c + src/missile.c with the Amiga cross compiler when it is installed.
 # Usage: sh tools/build_test_combat.sh [data dir] [scratch out dir]
-# PNG shots go to the scratch dir OUTSIDE the repository (they contain original art).
+# PNG shots go to the scratch dir in local/ (git-ignored, never published) (they contain original art).
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-DATA=${1:-"$ROOT/../_AmiW2-poza-repo/gamedata/data"}
+DATA=${1:-"$ROOT/local/gamedata/data"}
 [ -d "$DATA" ] || DATA="$ROOT/../../gamedata/data"
-OUT=${2:-"$ROOT/../_AmiW2-poza-repo/scratch/combat"}
+OUT=${2:-"$ROOT/local/scratch/combat"}
 [ -d "$(dirname "$OUT")" ] || OUT="$ROOT/../../scratch/combat"
 BIN="$ROOT/build/host"
 mkdir -p "$BIN" "$OUT"
